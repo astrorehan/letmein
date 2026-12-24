@@ -50,7 +50,7 @@ async function pay(page: Page, amount: string, button: string) {
   await page.getByLabel("XLM").fill(amount);
   await click(page, button);
 }
-const says = (page: Page, text: string | RegExp) => page.getByText(text).first().waitFor();
+const says = (page: Page, text: string | RegExp) => page.getByText(text).filter({ visible: true }).first().waitFor();
 
 try {
   const name = `ada-${Date.now().toString(36)}`;
