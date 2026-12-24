@@ -32,7 +32,9 @@ function phone(): Phone {
     key: new Uint8Array(publicKey.export({ format: "der", type: "spki" }).subarray(-65)),
     async sign(digest) {
       const challenge = nonceFor(digest);
-      const clientDataJSON = Buffer.from(JSON.stringify({ type: "webauthn.get", challenge, origin: "http://localhost" }));
+      const clientDataJSON = Buffer.from(
+        JSON.stringify({ type: "webauthn.get", challenge, origin: "http://localhost" }),
+      );
       const authenticatorData = Buffer.alloc(37);
       authenticatorData[32] = 0x05; // the person is there, and the phone checked it is them
       const signed = Buffer.concat([authenticatorData, createHash("sha256").update(clientDataJSON).digest()]);
@@ -91,18 +93,39 @@ let used = "";
 const remember: Login = async (action) => (used = await asAda(action));
 await works("signs in with Google and pays 4 XLM", app.pay(home, shop, 4n * XLM, app.withGoogle(home, remember)));
 const google = (value: bigint, login: Login) => app.pay(home, shop, value, app.withGoogle(home, login));
-await refused("the same login for a second payment", network.practice.verifier, 9, google(XLM, async () => used));
-await refused("someone else's Google login", network.practice.verifier, 10, google(XLM, (action) => practiceLogin("2", action)));
+await refused(
+  "the same login for a second payment",
+  network.practice.verifier,
+  9,
+  google(XLM, async () => used),
+);
+await refused(
+  "someone else's Google login",
+  network.practice.verifier,
+  10,
+  google(XLM, (action) => practiceLogin("2", action)),
+);
 await refused("2 XLM more, over the daily limit", network.limitPolicy, 3221, google(2n * XLM, asAda));
 const { epoch } = await works("asks for the account on a new phone", app.askForAccount(home, newPhone.key, asAda));
-await refused("taking the account before the wait is over", network.recoveryPolicy, 3238, app.finish(home, newPhone.key));
+await refused(
+  "taking the account before the wait is over",
+  network.recoveryPolicy,
+  3238,
+  app.finish(home, newPhone.key),
+);
 console.log(`  ...      ${WAIT} ledgers, about a minute`);
-while ((await stellar.server.getLatestLedger()).sequence < (await app.readyAt(home, newPhone.key, epoch))!) await wait(1);
+while ((await stellar.server.getLatestLedger()).sequence < (await app.readyAt(home, newPhone.key, epoch))!)
+  await wait(1);
 const { rule } = await works("the new phone gets the account", app.finish(home, newPhone.key));
 const ada = app.withPhone(home, rule, newPhone);
 await works("pays 20 XLM with the new phone", app.pay(home, shop, 20n * XLM, ada));
 await works("removes the old phone", app.removePhone(home, PASSKEY_RULE, ada));
-await refused("the old phone", home.account, 3000, app.pay(home, shop, XLM, app.withPhone(home, PASSKEY_RULE, oldPhone)));
+await refused(
+  "the old phone",
+  home.account,
+  3000,
+  app.pay(home, shop, XLM, app.withPhone(home, PASSKEY_RULE, oldPhone)),
+);
 
 console.log("\nA thief gets into Ada's Google account");
 await works("the thief asks for the account", app.askForAccount(home, thiefPhone.key, asAda));

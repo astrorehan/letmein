@@ -105,7 +105,9 @@ function Meanwhile({ home, onRefused }: { home: Home; onRefused?(): void }) {
   return (
     <div className="meanwhile">
       <h2>Need to pay for something now?</h2>
-      <p>{allowance ? `With Google, you can spend ${inXlm(allowance.left)} XLM today.` : "Checking the daily limit."}</p>
+      <p>
+        {allowance ? `With Google, you can spend ${inXlm(allowance.left)} XLM today.` : "Checking the daily limit."}
+      </p>
       <PayForm
         home={home}
         quiet

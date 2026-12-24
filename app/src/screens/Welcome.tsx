@@ -78,8 +78,13 @@ export function Welcome({ phone }: { phone: Phone }) {
         <h2>Know before you use it</h2>
         <ul>
           <li>Someone who has your phone and your Google account can take everything.</li>
-          <li>Paying or asking with Google makes your Google account's ID number public. Your email address stays private.</li>
-          <li>A contract can't fetch Google's signing keys, so we post them. If we posted a fake one, the daily limit and the wait would still hold.</li>
+          <li>
+            Paying or asking with Google makes your Google account's ID number public. Your email address stays private.
+          </li>
+          <li>
+            A contract can't fetch Google's signing keys, so we post them. If we posted a fake one, the daily limit and
+            the wait would still hold.
+          </li>
           <li>Nobody has audited the contracts.</li>
         </ul>
       </section>

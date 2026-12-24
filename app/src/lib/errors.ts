@@ -19,7 +19,10 @@ const REASONS: Record<string, Record<number, string>> = {
   [network.practice.verifier]: LOGIN,
   [network.google.directory]: { 1: "Someone has that name already." },
   [network.practice.directory]: { 1: "Someone has that name already." },
-  [network.token]: { 10: "There is not enough money in the account." },
+  [network.token]: {
+    10: "There is not enough money in the account.",
+    14: "That address is new. It needs at least 1 XLM to start.",
+  },
   [network.limitPolicy]: { 3221: "That is more than the daily limit." },
   [network.recoveryPolicy]: {
     3236: "This phone has already asked.",
@@ -28,6 +31,7 @@ const REASONS: Record<string, Record<number, string>> = {
 };
 const ACCOUNT: Record<number, string> = {
   3000: "This phone was locked out.",
+  3002: "That key does not belong to this account.",
   3003: "That passkey did not sign this.",
   3006: "That key does not belong to this account.",
   3016: "That key does not belong to this account.",

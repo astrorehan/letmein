@@ -17,7 +17,10 @@ const app = new LetMeIn(stellar, network);
 await stellar.server.requestAirdrop(payer.publicKey());
 
 const keys: Record<string, JsonWebKey> = {};
-for (const [name, money] of [["vault", 5000n], ["cafe", 1n]] as const) {
+for (const [name, money] of [
+  ["vault", 5000n],
+  ["cafe", 1n],
+] as const) {
   const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
   keys[name] = privateKey.export({ format: "jwk" });
   writeFileSync(file, JSON.stringify(keys, null, 2), { mode: 0o600 });

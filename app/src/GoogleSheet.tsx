@@ -67,7 +67,12 @@ function Sheet({ realm, name, what, action, resolve, reject }: Asked) {
   const practice = (sub: string) => practiceLogin(sub, action).then(resolve, reject);
 
   return (
-    <dialog ref={dialog} className="sheet" onCancel={() => reject(new Error("Cancelled."))} aria-labelledby="sheet-what">
+    <dialog
+      ref={dialog}
+      className="sheet"
+      onCancel={() => reject(new Error("Cancelled."))}
+      aria-labelledby="sheet-what"
+    >
       <p>{realm === "google" ? "Your Google login will approve" : "This practice login will approve"}</p>
       <h2 id="sheet-what">{what}</h2>
       {realm === "google" ? (

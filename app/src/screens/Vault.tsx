@@ -1,4 +1,13 @@
-import { type Home, type Login, type Phone, PRACTICE_KEY, base64url, signToken, tokenContent } from "letmein-client";
+import {
+  type Home,
+  type Login,
+  type Phone,
+  PRACTICE_KEY,
+  Refused,
+  base64url,
+  signToken,
+  tokenContent,
+} from "letmein-client";
 import { useState } from "react";
 import { Door } from "../Door.tsx";
 import { useGoogle } from "../GoogleSheet.tsx";
@@ -14,7 +23,8 @@ const OWNER = "letmein-vault";
 interface Answer {
   text: string;
   code?: number;
-  tried: string;
+  /** The contracts answered. Otherwise the question never reached them. */
+  refused: boolean;
 }
 
 /** Names Google's keys have today, for forgeries that look right. */
@@ -27,11 +37,10 @@ const claims = (action: Uint8Array) => tokenContent(network.google.clientId, OWN
 
 const forged: Login = async (action) => {
   const algorithm = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256", modulusLength: 2048 };
-  const pair = await crypto.subtle.generateKey(
-    { ...algorithm, publicExponent: new Uint8Array([1, 0, 1]) },
-    true,
-    ["sign", "verify"],
-  );
+  const pair = await crypto.subtle.generateKey({ ...algorithm, publicExponent: new Uint8Array([1, 0, 1]) }, true, [
+    "sign",
+    "verify",
+  ]);
   const key = await crypto.subtle.exportKey("jwk", pair.privateKey);
   return signToken(key, { alg: "RS256", kid: await googleKid(), typ: "JWT" }, claims(action));
 };
@@ -48,8 +57,9 @@ const strangeKey: Login = (action) =>
 
 export function Vault() {
   const askGoogle = useGoogle();
-  const [answers, setAnswers] = useState<Answer[]>([]);
-  const [trying, setTrying] = useState<string>();
+  const [answer, setAnswer] = useState<Answer>();
+  const [refusals, setRefusals] = useState(0);
+  const [trying, setTrying] = useState(false);
   const [pasted, setPasted] = useState("");
   const vault = usePoll(
     async () => {
@@ -60,18 +70,18 @@ export function Vault() {
     0,
   );
 
-  async function attempt(tried: string, work: (home: Home, all: bigint) => Promise<unknown>) {
+  async function attempt(work: (home: Home, all: bigint) => Promise<unknown>) {
     if (!vault) return;
-    setTrying(tried);
-    let answer: Answer;
+    setTrying(true);
     try {
       await work(vault.home, vault.balance);
-      answer = { tried, text: "The contracts said yes. Please tell us how you did that." };
+      setAnswer({ text: "The contracts said yes. Please tell us how you did that.", refused: false });
     } catch (error) {
-      answer = { tried, ...reason(error) };
+      const refused = error instanceof Refused;
+      setAnswer({ ...reason(error), refused });
+      if (refused) setRefusals((n) => n + 1);
     }
-    setAnswers((before) => [answer, ...before]);
-    setTrying(undefined);
+    setTrying(false);
   }
 
   const me = stellar.payer.publicKey();
@@ -81,22 +91,17 @@ export function Vault() {
     app.tryToPay(home, me, all, app.withPhone(home, 0, phone));
 
   const attacks: [string, () => Promise<void> | undefined][] = [
-    ["Forge the owner's Google login", () => attempt("Forged login", withLogin(forged))],
-    ["Send a login nobody signed", () => attempt("Unsigned login", withLogin(unsigned))],
-    ["Bring my own key along", () => attempt("Own key in the login", withLogin(ownKey))],
-    ["Invent a Google key", () => attempt("Invented key", withLogin(strangeKey))],
-    ["Use my own passkey", () => attempt("Another passkey", async (h, all) => withPhone(await softwarePasskey())(h, all))],
-    ["Skip the wait", () => attempt("No wait", async (home) => app.tryToFinish(home, (await softwarePasskey()).key))],
+    ["Forge the owner's Google login", () => attempt(withLogin(forged))],
+    ["Send a login nobody signed", () => attempt(withLogin(unsigned))],
+    ["Bring my own key along", () => attempt(withLogin(ownKey))],
+    ["Invent a Google key", () => attempt(withLogin(strangeKey))],
+    ["Use my own passkey", () => attempt(async (h, all) => withPhone(await softwarePasskey())(h, all))],
+    ["Skip the wait", () => attempt(async (home) => app.tryToFinish(home, (await softwarePasskey()).key))],
     [
       "Use my real Google login",
-      () =>
-        attempt(
-          "Another Google account",
-          withLogin(askGoogle({ realm: "google", name: NAME, what: "Take everything out of the vault" })),
-        ),
+      () => attempt(withLogin(askGoogle({ realm: "google", name: NAME, what: "Take everything out of the vault" }))),
     ],
   ];
-  const last = answers[0];
 
   return (
     <section className="stage">
@@ -115,6 +120,21 @@ export function Vault() {
             "Finding the vault."
           )}
         </p>
+        <div className="verdict" role="status">
+          {trying ? (
+            <strong className="knocking">Knocking</strong>
+          ) : answer ? (
+            <>
+              {answer.refused && <strong>No.</strong>}
+              <p>
+                {answer.text}
+                {answer.code !== undefined && <span> Error {answer.code}</span>}
+              </p>
+            </>
+          ) : (
+            <strong className="knocking">Well?</strong>
+          )}
+        </div>
         <div className="attacks">
           {attacks.map(([label, go]) => (
             <button type="button" key={label} onClick={go} disabled={!vault || !!trying}>
@@ -126,7 +146,7 @@ export function Vault() {
           className="pair"
           onSubmit={(event) => {
             event.preventDefault();
-            attempt("Pasted login", withLogin(async () => pasted.trim()));
+            attempt(withLogin(async () => pasted.trim()));
           }}
         >
           <label className="field">
@@ -142,22 +162,7 @@ export function Vault() {
           record.
         </p>
       </div>
-      <div className="answered">
-        <Door state="shut" plate={NAME} refusals={answers.length} />
-        <div className="verdict" role="status">
-          {trying ? (
-            <p>Knocking…</p>
-          ) : last ? (
-            <>
-              <strong>No.</strong>
-              <p>
-                {last.text}
-                {last.code !== undefined && <span> Error {last.code}</span>}
-              </p>
-            </>
-          ) : null}
-        </div>
-      </div>
+      <Door state="shut" plate={NAME} refusals={refusals} />
     </section>
   );
 }

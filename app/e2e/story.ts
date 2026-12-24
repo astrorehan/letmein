@@ -140,7 +140,10 @@ try {
     step(`  ${button}: No. ${answer}`);
   }
   await shot(thief, "break-in");
-  for (const [page, file] of [[thief, "break-in"], [fresh, "home"]] as const) {
+  for (const [page, file] of [
+    [thief, "break-in"],
+    [fresh, "home"],
+  ] as const) {
     await page.setViewportSize({ width: 390, height: 844 });
     await shot(page, `${file}-small`);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
