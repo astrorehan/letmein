@@ -44,6 +44,8 @@ body::after {
 .top nav { margin-left: auto; display: flex; gap: 1.5rem; }
 .top nav a { text-decoration: none; font-weight: 550; padding: 0.4rem 0; }
 .top nav a:hover { text-decoration: underline; }
+.top a, .tag { white-space: nowrap; }
+.on-small { display: none; }
 .logo { display: flex; align-items: center; gap: 0.6rem; font: 750 1.25rem var(--display); letter-spacing: -0.02em; text-decoration: none; }
 .logo img { border-radius: 7px; box-shadow: 0 0 0 1.5px var(--paint); }
 .tag { background: var(--ink); color: var(--paper); font-weight: 600; font-size: 0.85rem; padding: 0.2rem 0.65rem; border-radius: 99px; }
@@ -183,6 +185,10 @@ progress::-moz-progress-bar { background: var(--paint); border-radius: 9px; }
 @media (max-width: 820px) {
   .stage { grid-template-columns: minmax(0, 1fr); padding-top: 0.5rem; gap: 2.75rem; }
   .door:not(.door-small) { --w: min(52vw, 13rem); }
+  .on-small { display: block; }
+  .top { gap: 0.7rem; }
+  .top nav { gap: 1.1rem; }
+  .top:has(.tag) nav a:last-child { display: none; }
   .ways, .limits { grid-template-columns: minmax(0, 1fr); }
   .ways article { grid-template-columns: 7.5rem 1fr; column-gap: 1.5rem; justify-self: start; align-content: center; max-width: none; }
   .ways .door { grid-row: span 2; }

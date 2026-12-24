@@ -99,6 +99,11 @@ export function Home({ phone, open: { home, passkey, rule } }: { phone: Phone; o
         ))}
         {guard.error && <Problem>{guard.error}</Problem>}
 
+        {seen && (
+          <p className="lead on-small">
+            {inXlm(seen.balance)} XLM in {home.name}
+          </p>
+        )}
         <h1>Pay someone</h1>
         <PayForm home={home} asking="Waiting for your passkey" approve={() => approve} onPaid={refresh}>
           Pay
