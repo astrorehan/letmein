@@ -17,6 +17,13 @@ const me = secret ? Keypair.fromSecret(secret) : Keypair.random();
 const stellar = new Stellar(network.rpc, network.passphrase, me);
 const registry = network.google.keys;
 
+if (secret) {
+  // Otherwise nobody would notice a wrong key until Google changes its own, and by then every login would stop.
+  const posters: string[] = await stellar.read(registry, "posters");
+  if (!posters.includes(me.publicKey())) throw new Error(`${me.publicKey()} is not a poster of ${registry}`);
+  console.log("poster  ", me.publicKey());
+}
+
 const answer = await fetch("https://www.googleapis.com/oauth2/v3/certs");
 if (!answer.ok) throw new Error(`Google answered ${answer.status}`);
 const { keys, skipped } = googleKeys(await answer.json());
