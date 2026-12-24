@@ -518,7 +518,7 @@ export class LetMeIn {
     return this.stellar.send(this.network.recoveryPolicy, "cancel", args, approve);
   }
 
-  /** Everything that can use the account, apart from its spare key. */
+  /** Everything that can use the account, apart from its spare key. It fails rather than leave something out. */
   async rules(home: Account): Promise<Rules> {
     const phones: PhoneRule[] = [];
     const strange: number[] = [];
@@ -541,6 +541,10 @@ export class LetMeIn {
       const ids = Array.from({ length: Math.min(count - found.length, MOST_RULES - next) }, (_, i) => next + i);
       next += ids.length;
       found.push(...(await Promise.all(ids.map(rule))).filter((told) => told !== undefined));
+    }
+    // Half a list would say that nothing strange can use the account.
+    if (found.length < count) {
+      throw new Error(`Only ${found.length} of the ${count} rules of this account were found, so nobody can say who can use it. Try again.`);
     }
     return found;
   }

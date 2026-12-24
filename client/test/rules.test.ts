@@ -50,6 +50,12 @@ test("finds every phone, also after others were removed", async () => {
   assert.deepEqual(strange, []);
 });
 
+test("fails rather than leave out a rule that it didn't find", async () => {
+  // Numbers are never used again, so somebody can add and remove rules until theirs has a number that nobody asks for.
+  const hidden = networkWith({ 0: phone(0), 1: recovery, 2: dailyLimit, 900: { ...phone(5), policies: [limitPolicy] } });
+  await assert.rejects(hidden.rules(home), /Only 3 of the 4 rules/);
+});
+
 test("points out every rule that LetMeIn didn't make", async () => {
   const [stranger] = phone(6).signers;
   const { phones, strange } = await networkWith({
