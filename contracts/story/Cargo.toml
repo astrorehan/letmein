@@ -1,0 +1,25 @@
+[package]
+name = "story"
+description = "Tests that play the whole story with every contract."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+doctest = false
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+stellar-accounts = { workspace = true }
+google-verifier = { workspace = true }
+google-keys = { workspace = true }
+google-guardian = { workspace = true }
+letmein-account = { workspace = true }
+oz-webauthn-verifier = { path = "../openzeppelin/webauthn-verifier" }
+oz-social-recovery-policy = { path = "../openzeppelin/social-recovery-policy" }
+oz-spending-limit-policy = { path = "../openzeppelin/spending-limit-policy" }
+p256 = { version = "0.13", features = ["ecdsa"] }
+rsa = { version = "0.9", features = ["sha2"] }
+rand_chacha = "0.3"
+base64 = "0.22"

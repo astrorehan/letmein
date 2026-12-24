@@ -1,0 +1,36 @@
+[workspace]
+resolver = "2"
+members = ["contracts/google-verifier", "contracts/google-keys", "contracts/google-guardian", "contracts/account", "contracts/story", "contracts/openzeppelin/*"]
+exclude = ["experiments"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/astrorehan/letmein"
+publish = false
+
+[workspace.dependencies]
+soroban-sdk = "30"
+# social_recovery is not in a published release yet, so this is a fixed commit of main.
+stellar-accounts = { git = "https://github.com/OpenZeppelin/stellar-contracts", rev = "bb10b0a51dd331e6cacb6adf7bf87b706e413a12" }
+google-verifier = { path = "contracts/google-verifier" }
+google-keys = { path = "contracts/google-keys" }
+google-guardian = { path = "contracts/google-guardian" }
+letmein-account = { path = "contracts/account" }
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
+
+[profile.dev]
+debug = 0
+
+[profile.dev.package."*"]
+opt-level = 2
