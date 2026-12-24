@@ -43,8 +43,22 @@ its login tokens, inside a Soroban contract.
 | Signatures with one bit changed | 256 of 256 refused |
 | Public [Wycheproof](https://github.com/C2SP/wycheproof) vectors | 257 of 257 as expected: 7 accepted, 250 refused. The file's other 2 use an exponent this contract doesn't support |
 
-Measured locally on 24 December 2026 with a generated key. Not tried yet: a real Google token, reading the token's
-claims, and testnet.
+Measured locally on 24 December 2026 with a generated key.
+
+The same contract is on Stellar testnet:
+[`CBHSE25U…32T6EX`](https://stellar.expert/explorer/testnet/contract/CBHSE25U6DOWFVEGQ5DF2TVUP5TTW65WMLHKNLKAP575IITVC332T6EX).
+
+| Tried on testnet | Answer |
+| --- | --- |
+| [Generated key, valid signature](https://stellar.expert/explorer/testnet/tx/a46d137fbf9308a9852ac43a75c4cee0ec1703e602f64eb841552e52709953bb) | `true` |
+| [Generated key, one digit of the signature changed](https://stellar.expert/explorer/testnet/tx/4b2507f724a8c5b7b57b5c5c452311bbd9a1ab1f4473948a05c4c9c0cfa25fd3) | `false` |
+| A real Google login token, checked with Google's current public key | `true` |
+| The same token with one byte of its content or its signature changed | `false` |
+
+The real token was simulated against testnet and never sent as a transaction, because it contains the tester's Google
+account ID. So there is no transaction to link for those two rows.
+
+Not built yet: reading the token's fields inside the contract, and connecting the check to an account.
 
 ```sh
 cd experiments/rsa-verify
