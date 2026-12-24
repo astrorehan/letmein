@@ -10,6 +10,10 @@ export interface Realm {
   directory: string;
   verifier: string;
   keys: string;
+  /** The shortest wait an account may have, in ledgers. */
+  shortestWait: number;
+  /** The most a Google login may ever spend in a day. */
+  highestLimit: string;
 }
 
 /** What `deployments/testnet.json` holds. */

@@ -1,5 +1,5 @@
 /**
- * Pays the rent of the contracts and of the two accounts the site needs, for the next 90 days: `npm run keep`.
+ * Pays the rent of the contracts and of the three accounts the site needs, for the next 90 days: `npm run keep`.
  *
  * Stellar puts away what nobody pays for. The next transaction that needs it brings it back, and pays for that, so
  * nothing gets lost without this. Anyone may pay the rent of anything, so it needs no special key.
@@ -29,7 +29,7 @@ server.simulateTransaction = async (tx) => {
   return answer;
 };
 
-const homes = await Promise.all(["cafe", VAULT.name].map(async (name) => (await app.find(name))!));
+const homes = [...(await app.findAll("cafe")), (await app.find("google", VAULT.name))!];
 for (const home of homes) {
   const config = stellar.read(network.recoveryPolicy, "get_config", [u32(RECOVERY_RULE), address(home.account)]);
   await Promise.all([app.rules(home), app.allowance(home), app.epoch(home), config]);

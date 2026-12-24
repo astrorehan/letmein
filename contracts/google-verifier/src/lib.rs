@@ -24,6 +24,7 @@ const ISSUER: &[u8] = b"https://accounts.google.com";
 /// Google's clock may be ahead of the ledger's, which is set when the ledger closes.
 const CLOCK_SKEW: u64 = 300;
 const MAX_LIFETIME: u64 = 3600;
+const DAY: u32 = 17280;
 const IDENTITY_TAG: &[u8] = b"letmein/google/v1";
 
 #[contracterror]
@@ -91,6 +92,7 @@ impl Verifier for GoogleVerifier {
 
     /// `hash` is the action, `key_data` the 32-byte identity, `sig_data` the login token as Google sent it.
     fn verify(e: &Env, hash: Bytes, key_data: Bytes, sig_data: Bytes) -> bool {
+        e.storage().instance().extend_ttl(60 * DAY, 90 * DAY);
         check(e, &hash, &key_data, &sig_data).unwrap_or_else(|err| panic_with_error!(e, err));
         true
     }

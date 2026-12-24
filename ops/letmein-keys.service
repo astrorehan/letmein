@@ -1,6 +1,11 @@
 # Posts Google's new public keys to the testnet registry. The timer next to it runs this every hour.
 #
-#   cp ops/letmein-keys.* ~/.config/systemd/user/     (edit WorkingDirectory if the checkout is elsewhere)
+# It is the first of two posters. The second is .github/workflows/keys.yml, with a key that this machine doesn't have.
+# It runs from a checkout that nobody works in, so an edit somewhere else can't change what it signs:
+#
+#   git clone https://github.com/astrorehan/letmein ~/letmein-keys && cd ~/letmein-keys && npm ci --ignore-scripts
+#   install -m 600 /dev/null ~/.config/letmein/poster.env     (then write LETMEIN_POSTER=S... in it)
+#   cp ops/letmein-keys.* ~/.config/systemd/user/
 #   systemctl --user daemon-reload && systemctl --user enable --now letmein-keys.timer
 #   journalctl --user -u letmein-keys
 
@@ -10,6 +15,6 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-WorkingDirectory=%h/projects/lomba/stellar-full-orbit/letmein
-Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=/usr/bin/bash scripts/post-keys.sh letmein-dev
+WorkingDirectory=%h/letmein-keys
+EnvironmentFile=%h/.config/letmein/poster.env
+ExecStart=/usr/bin/node scripts/post-keys.ts

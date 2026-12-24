@@ -37,17 +37,20 @@ interface Payee {
   wrong?: boolean;
 }
 
-/** Who the text in the field stands for, found while it is typed. */
-function usePayee(text: string): Payee {
+/**
+ * Who the text in the field stands for, found while it is typed. Only names of the payer's own realm count: anyone can
+ * sign in as the owner of a practice account, so real money must never find one by its name.
+ */
+function usePayee(text: string, realm: Home["realm"]): Payee {
   const to = text.trim();
   const name = to.toLowerCase();
-  const { answer, looking, failed } = useLookup(isName(name) ? name : undefined, async (n) => (await payee(n)) ?? null);
+  const { answer, looking, failed } = useLookup(isName(name) ? name : undefined, async (n) => (await payee(realm, n)) ?? null);
   if (isAddress(to)) return { address: to, name: nameOf(to), status: "A Stellar address" };
   if (looking) return { status: "Looking" };
   if (failed) return { status: "Stellar didn't answer. Type it again.", wrong: true };
   if (answer) {
-    const { account, realm } = answer;
-    // Names look alike, addresses don't. And anyone can sign in as the owner of a practice account.
+    const { account } = answer;
+    // Names look alike, addresses don't.
     const which = realm === "practice" ? "a practice account" : short(account);
     return { address: account, name, status: `${name} is here, ${which}` };
   }
@@ -60,7 +63,7 @@ export function PayForm({ home, signs, approve, most, onPaid, ...given }: Props)
   const [to, setTo] = useState(given.to ?? "");
   const [value, setValue] = useState(given.amount ?? "");
   const [paid, setPaid] = useState<{ text: string; hash: string }>();
-  const person = usePayee(to);
+  const person = usePayee(to, home.realm);
   const amount = fromXlm(value);
   const tooMuch = !!most && amount !== undefined && amount > most.value;
 

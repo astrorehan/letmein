@@ -43,7 +43,7 @@ export function Vault({ first }: { first?: string }) {
   const askGoogle = useGoogle();
   const vault = usePoll(
     async () => {
-      const home = await app.find(VAULT.name);
+      const home = await app.find("google", VAULT.name);
       return home && { home, money: await app.balance(home.account), owner: VAULT.owner };
     },
     60_000,

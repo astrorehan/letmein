@@ -119,7 +119,7 @@ test("gives any account the same two rules that ours start with, and finds them 
   const { identity } = home;
   const spareKey = { realm: "google", identity, dailyLimit: 5n * XLM, wait: 3 * DAY } as const;
   const account = await app.addSpareKey(ACCOUNT, "the owner" as never, spareKey);
-  assert.deepEqual(deployed, [key(9), { identity, policy: recoveryPolicy, verifier }]);
+  assert.deepEqual(deployed, [key(9), { account: ACCOUNT, identity, policy: recoveryPolicy, verifier, wait: 3 * DAY }]);
   assert.deepEqual([rules[5], rules[6]], [recovery, dailyLimit]);
   assert.deepEqual(terms, {
     5: { guardians: [guardian], threshold: 1, delay_ledgers: 3 * DAY, expiry_ledgers: 7 * DAY },

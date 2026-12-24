@@ -67,9 +67,18 @@ impl Google {
         format!("{signed}.{}", B64.encode(signature))
     }
 
+    pub fn modulus(&self, e: &Env) -> BytesN<256> {
+        BytesN::from_array(e, &self.1)
+    }
+
     pub fn login(&self, sub: &str, action: &[u8; 32], now: u64) -> String {
+        self.login_with(KID, sub, action, now)
+    }
+
+    /// A login signed with the key called `kid`.
+    pub fn login_with(&self, kid: &str, sub: &str, action: &[u8; 32], now: u64) -> String {
         self.sign(
-            &format!(r#"{{"alg":"RS256","kid":"{KID}","typ":"JWT"}}"#),
+            &format!(r#"{{"alg":"RS256","kid":"{kid}","typ":"JWT"}}"#),
             &format!(
                 r#"{{"iss":"https://accounts.google.com","azp":"{CLIENT_ID}","aud":"{CLIENT_ID}","sub":"{sub}","at_hash":"x","nonce":"{}","iat":{now},"exp":{}}}"#,
                 B64.encode(action),
@@ -129,7 +138,9 @@ pub fn call(contract: &Address, name: &str, args: Vec<ScVal>) -> SorobanAuthoriz
 pub struct World {
     pub e: Env,
     pub google: Google,
-    pub keys_admin: Address,
+    /// Two machines that ask Google for its keys, and whoever can take a key away.
+    pub posters: [Address; 2],
+    pub warden: Address,
     pub keys: GoogleKeysClient<'static>,
     pub verifier: GoogleVerifierClient<'static>,
     pub webauthn: Address,
@@ -147,10 +158,14 @@ pub struct World {
 /// runs on Stellar.
 macro_rules! install {
     ($e:expr, $contract:expr, $file:literal, $args:expr $(,)?) => {
+        install!($e, &Address::generate(&$e), $contract, $file, $args)
+    };
+    // The same, at an address that was chosen before.
+    ($e:expr, $at:expr, $contract:expr, $file:literal, $args:expr $(,)?) => {
         if from_wasm() {
-            $e.register(wasm($file).as_slice(), $args)
+            $e.register_at($at, wasm($file).as_slice(), $args)
         } else {
-            $e.register($contract, $args)
+            $e.register_at($at, $contract, $args)
         }
     };
 }
@@ -179,8 +194,10 @@ impl World {
             l.max_entry_ttl = 3_110_400;
         });
         let google = Google::new(1);
-        let keys_admin = Address::generate(&e);
-        let keys = GoogleKeysClient::new(&e, &install!(e, GoogleKeys, "google_keys", (&keys_admin, 0u64)));
+        let posters = [Address::generate(&e), Address::generate(&e)];
+        let warden = Address::generate(&e);
+        let roles = (vec![&e, posters[0].clone(), posters[1].clone()], &warden, 0u64);
+        let keys = GoogleKeysClient::new(&e, &install!(e, GoogleKeys, "google_keys", roles));
         let client_id = Bytes::from_slice(&e, CLIENT_ID.as_bytes());
         let verifier =
             GoogleVerifierClient::new(&e, &install!(e, GoogleVerifier, "google_verifier", (&keys.address, client_id)));
@@ -192,10 +209,13 @@ impl World {
         let limit_policy = install!(e, SpendingLimitPolicyContract, "oz_spending_limit_policy", ());
 
         e.mock_all_auths();
-        keys.post(&Bytes::from_slice(&e, KID.as_bytes()), &BytesN::from_array(&e, &google.1));
+        for poster in &posters {
+            keys.post(poster, &Bytes::from_slice(&e, KID.as_bytes()), &google.modulus(&e));
+        }
         let usdc = e.register_stellar_asset_contract_v2(Address::generate(&e)).address();
 
         let identity = verifier.identity(&Bytes::from_slice(&e, SUB.as_bytes()));
+        let account = Address::generate(&e);
         let guardian = install!(
             e,
             GoogleGuardian,
@@ -204,6 +224,8 @@ impl World {
                 verifier: verifier.address.clone(),
                 identity: identity.clone(),
                 policy: recovery.address.clone(),
+                account: account.clone(),
+                wait: DELAY,
             },),
         );
         let setup = Setup {
@@ -220,13 +242,14 @@ impl World {
             limit_policy: limit_policy.clone(),
             limit: SpendingLimitAccountParams { spending_limit: 5 * USDC, period_ledgers: DAY },
         };
-        let account = AccountClient::new(&e, &install!(e, Account, "letmein_account", (setup,)));
+        let account = AccountClient::new(&e, &install!(e, &account, Account, "letmein_account", (setup,)));
         StellarAssetClient::new(&e, &usdc).mint(&account.address, &(50 * USDC));
         e.set_auths(&[]);
 
         World {
             google,
-            keys_admin,
+            posters,
+            warden,
             keys,
             verifier,
             webauthn,
@@ -391,21 +414,31 @@ impl World {
         self.usdc.try_approve(from, spender, &amount, &until).is_ok()
     }
 
-    /// Asks the guardian directly whether it approves a call, with a login made for exactly that call.
-    pub fn guardian_agrees(&self, contract: &Address, name: &str) -> bool {
+    /// Asks the guardian directly whether it approves some calls about `account`, with a login made for exactly those.
+    pub fn guardian_agrees(&self, calls: &[(&Address, &str)], account: &Address) -> bool {
         let e = &self.e;
         let payload = BytesN::from_array(e, &[7; 32]);
         let login = Bytes::from_slice(e, self.google.login(SUB, &[7; 32], self.time()).as_bytes());
-        let context = Context::Contract(ContractContext {
-            contract: contract.clone(),
-            fn_name: Symbol::new(e, name),
-            args: vec![e],
-        });
+        let mut contexts = vec![e];
+        for (contract, name) in calls {
+            contexts.push_back(Context::Contract(ContractContext {
+                contract: (*contract).clone(),
+                fn_name: Symbol::new(e, name),
+                args: vec![
+                    e,
+                    self.guardian.into_val(e),
+                    0u32.into_val(e),
+                    vec![e, Phone::new(2).signer(self)].into_val(e),
+                    RECOVERY_RULE.into_val(e),
+                    account.into_val(e),
+                ],
+            }));
+        }
         e.try_invoke_contract_check_auth::<google_guardian::GuardianError>(
             &self.guardian,
             &payload,
             login.into_val(e),
-            &vec![e, context],
+            &contexts,
         )
         .is_ok()
     }

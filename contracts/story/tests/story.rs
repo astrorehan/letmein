@@ -1,6 +1,7 @@
 mod common;
 use common::*;
-use letmein_account::PASSKEY_RULE;
+use letmein_account::{PASSKEY_RULE, RECOVERY_RULE};
+use soroban_sdk::Bytes;
 
 const OLD: u8 = 1;
 const NEW: u8 = 2;
@@ -108,10 +109,87 @@ fn without_googles_key_only_the_phone_works() {
 #[test]
 fn the_guardian_only_talks_about_recoveries() {
     let w = World::new();
-    let policy = &w.recovery.address;
-    assert!(w.guardian_agrees(policy, "approve"));
-    assert!(w.guardian_agrees(policy, "revoke_approval"));
-    assert!(!w.guardian_agrees(policy, "cancel"));
-    assert!(!w.guardian_agrees(&w.usdc.address, "approve"), "same name, other contract");
-    assert!(!w.guardian_agrees(&w.usdc.address, "transfer"));
+    let (policy, me) = (&w.recovery.address, &w.account.address);
+    assert!(w.guardian_agrees(&[(policy, "approve")], me));
+    assert!(!w.guardian_agrees(&[(policy, "approve")], &w.shop), "someone else's account");
+    assert!(!w.guardian_agrees(&[(policy, "revoke_approval")], me), "a thief could take the owner's request away");
+    assert!(!w.guardian_agrees(&[(policy, "cancel")], me));
+    assert!(!w.guardian_agrees(&[(&w.usdc.address, "approve")], me), "same name, other contract");
+    assert!(!w.guardian_agrees(&[(&w.usdc.address, "transfer")], me));
+    let and_more = [(policy, "approve"), (&w.usdc.address, "transfer")];
+    assert!(!w.guardian_agrees(&and_more, me), "a request with something else behind it");
+}
+
+/// A thief with the Google account can't tire the owner out: after a "no", asking again takes two waits.
+#[test]
+fn after_a_no_the_next_request_has_to_wait() {
+    let w = World::new();
+    let google = |action| w.google.login(SUB, &action, w.time());
+    let (owner, thief) = (Phone::new(OLD), Phone::new(66));
+    let start = w.e.ledger().sequence();
+    assert!(w.ask_for_account(&thief, google));
+    assert!(w.ask_for_account(&Phone::new(67), google), "two requests at a time are fine: one no ends both");
+    w.wait(DELAY - 1);
+    assert!(w.cancel(&owner), "a no at the last moment");
+    assert!(!w.ask_for_account(&thief, google));
+    w.wait(DELAY);
+    assert_eq!(w.e.ledger().sequence(), start + 2 * DELAY - 1);
+    assert!(!w.ask_for_account(&thief, google), "one ledger early");
+    w.wait(1);
+    assert!(w.ask_for_account(&thief, google));
+    w.wait(DELAY);
+    assert!(w.finish(&thief).is_some(), "the wait itself is as long as before");
+}
+
+/// Refused requests must not push the next one away, or a stranger could lock the owner out.
+#[test]
+fn only_a_request_that_counts_starts_the_pause() {
+    let w = World::new();
+    let google = |action| w.google.login(SUB, &action, w.time());
+    let guardian = google_guardian::GoogleGuardianClient::new(&w.e, &w.guardian);
+    let epoch = w.recovery.get_epoch(&RECOVERY_RULE, &w.account.address);
+    assert_eq!(guardian.asks_from(&epoch), 0);
+    assert!(!w.ask_for_account(&Phone::new(66), |a| Google::new(9).login(SUB, &a, w.time())));
+    assert!(w.ask_for_account(&Phone::new(NEW), google));
+    let next = w.e.ledger().sequence() + 2 * DELAY;
+    assert_eq!(guardian.asks_from(&epoch), 0, "while the request is open, another phone may ask too");
+
+    assert!(w.cancel(&Phone::new(OLD)));
+    assert_eq!(w.recovery.get_epoch(&RECOVERY_RULE, &w.account.address), epoch + 1);
+    assert_eq!(guardian.asks_from(&(epoch + 1)), next);
+}
+
+/// One stolen poster's key is not enough to sign in as anyone.
+#[test]
+fn a_false_google_key_needs_every_poster() {
+    let w = World::new();
+    let forger = Google::new(33);
+    let kid = Bytes::from_slice(&w.e, b"looks-like-google");
+    let forged = |action: [u8; 32]| forger.login_with("looks-like-google", SUB, &action, w.time());
+    w.e.mock_all_auths();
+    assert!(!w.keys.post(&w.posters[0], &kid, &forger.modulus(&w.e)));
+    w.e.set_auths(&[]);
+    assert!(!w.pay_with_google(&w.thief, USDC, forged));
+    assert!(!w.ask_for_account(&Phone::new(66), forged));
+
+    // The test's Google key is accepted only because both said the same. So would this one be.
+    w.e.mock_all_auths();
+    assert!(w.keys.post(&w.posters[1], &kid, &forger.modulus(&w.e)));
+    w.e.set_auths(&[]);
+    assert!(w.pay_with_google(&w.thief, USDC, forged));
+}
+
+/// What people use stays alive while they use it.
+#[test]
+fn storage_in_use_is_kept() {
+    use soroban_sdk::testutils::storage::Instance;
+    let w = World::new();
+    let google = |action| w.google.login(SUB, &action, w.time());
+    w.wait(50_000);
+    assert!(w.pay_with_google(&w.shop, USDC, google));
+    assert!(w.ask_for_account(&Phone::new(NEW), google));
+    for contract in [&w.account.address, &w.guardian, &w.verifier.address, &w.keys.address] {
+        let left = w.e.as_contract(contract, || w.e.storage().instance().get_ttl());
+        assert!(left >= 60 * DAY, "{left}");
+    }
 }

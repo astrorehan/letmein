@@ -70,7 +70,8 @@ You use the account with a passkey. If the phone is gone, you sign in with Googl
 
 1. **Right away,** you can spend up to a small daily limit you chose earlier.
 2. **After a waiting period,** the new phone gets the full account.
-3. **During the wait,** the old phone, if you still have it, can cancel.
+3. **During the wait,** the old phone, if you still have it, can cancel. Then nobody can ask again until two waits
+   after the last request, so a thief can't keep asking until you miss one.
 
 So a stolen Google account gets the daily limit, and the rest has to survive a wait the owner can cancel. Each
 Google login approves one action: its `nonce` is the hash of that action, so the same login can't be used for anything
@@ -80,18 +81,24 @@ else.
 | --- | --- |
 | [account](contracts/account) | OpenZeppelin's smart account, opened with three rules: passkey, recovery, daily limit |
 | [google-verifier](contracts/google-verifier) | Reads a Google login token and checks the signature, app, time, person and action |
-| [google-guardian](contracts/google-guardian) | The spare key. It approves a recovery only with a matching Google login |
-| [directory](contracts/directory) | Opens accounts and finds them by name, because a new phone doesn't know the old address |
-| [google-keys](contracts/google-keys) | Google's public keys. A new one works only after a public delay |
+| [google-guardian](contracts/google-guardian) | The spare key. It approves a recovery of its own account, only with a matching Google login, and not right after a "no" |
+| [directory](contracts/directory) | Opens accounts, only with a signature by their passkey, and finds them by name, because a new phone doesn't know the old address |
+| [google-keys](contracts/google-keys) | Google's public keys. A new one counts when every poster posted it, and works after a public delay |
 | [openzeppelin](contracts/openzeppelin) | [OpenZeppelin's](https://github.com/OpenZeppelin/stellar-contracts/tree/main/packages/accounts) passkey check, waiting period and daily limit, unchanged |
 
 Known limits of the design:
 
 - Someone who has both your phone and your Google account wins.
-- Google replaces its signing keys, and a contract can't fetch the new ones. We post them, with a
-  [job](ops/letmein-keys.timer) that looks every hour. If we posted a fake one, we could sign in as anyone after the
-  public delay. The daily limit and the cancel would still hold.
-- If nobody notices a recovery during the wait, it goes through.
+- Google replaces its signing keys, and a contract can't fetch the new ones. Two posters do that every hour, each with a
+  key of its own: [a server of ours](ops/letmein-keys.service) and [GitHub Actions](.github/workflows/keys.yml). A key
+  counts only if both posted the same one, and then it works after a day. Each run also compares what was posted with
+  Google's own list, and a third key, which only revokes, can stop a false one. Still, all of them are ours: whoever got
+  hold of both posters without us noticing for a day could sign in as anyone. The daily limit and the cancel would still
+  hold.
+- If both posters stop for longer than Google keeps its keys, Google logins stop too. Passkeys go on working.
+- If nobody notices a recovery during the wait, it goes through. With a real Google login the wait is at least a day.
+- The pause after a request is there for the owner too: whoever loses a second phone right after the first one waits
+  longer.
 - Signing in with Google on chain makes your Google account ID public. Daily use with the passkey does not.
 
 ## For wallet makers
@@ -240,15 +247,17 @@ LETMEIN_WASM=1 cargo test -p story -- --include-ignored --nocapture   # the same
 
 | Step | Instructions | Of the limit for one transaction |
 | --- | --- | --- |
-| Pay with the phone | 4,973,945 | 1.2% |
-| Pay with Google | 35,492,632 | 8.9% |
-| Ask for the account | 35,145,155 | 8.8% |
-| Finish the recovery | 3,196,558 | 0.8% |
+| Pay with the phone | 4,991,732 | 1.2% |
+| Pay with Google | 35,618,754 | 8.9% |
+| Ask for the account | 35,303,928 | 8.8% |
+| Finish the recovery | 3,227,679 | 0.8% |
 
 Testnet charged 0.020 XLM for a payment with the phone, and 0.054 for one with Google.
 
 The token reader is compared with `serde_json` and the arithmetic with `num-bigint` on random input. To check the tests
-themselves, 47 safeguards in the account, verifier, guardian and key registry were removed or weakened one at a time, and every time at least one test failed.
+themselves, safeguards were removed or weakened one at a time, and every time at least one test failed: 47 in the
+account, verifier, guardian and key registry on 24 December 2026, and 41 in the guardian, key registry and directory
+after they were rewritten the day after.
 
 The scripts use practice logins, because Google's can't be automated. On 24 December 2026 we went through the site by
 hand with a real Google account, in Chrome with passkeys in Bitwarden: we opened an account, paid 4 XLM with the Google

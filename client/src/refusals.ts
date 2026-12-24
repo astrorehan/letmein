@@ -14,7 +14,14 @@ const LOGIN: Record<number, string> = {
   9: "That login approves something else.",
   10: "That is a different Google account.",
 };
-const DIRECTORY: Record<number, string> = { 1: "Someone has that name already." };
+const DIRECTORY: Record<number, string> = {
+  1: "Someone has that name already.",
+  2: "A name is 3 to 20 letters, numbers or single hyphens.",
+  3: "That wait is too short or too long.",
+  4: "That daily limit is too high.",
+};
+/** Every account has a guardian of its own, so these are known by their numbers. An account's start at 3000. */
+const GUARDIAN: Record<number, string> = { 3: "Somebody asked for this account not long ago. The next request has to wait." };
 const TOKEN: Record<number, string> = {
   10: "There is not enough money in the account.",
   14: "That address is new. It needs at least 1 XLM to start.",
@@ -44,12 +51,12 @@ export interface Refusal {
 /** The first thing the contracts said no to, in words. Undefined if it is none of the refusals we know. */
 export function explain({ failures }: Refused, network: Network): Refusal | undefined {
   for (const { contract, code } of failures) {
-    const [by, meanings] = meaningsOf(contract, network);
+    const [by, meanings] = meaningsOf(contract, code, network);
     if (meanings[code]) return { text: meanings[code], contract, by, code };
   }
 }
 
-function meaningsOf(contract: string, network: Network): [string, Record<number, string>] {
+function meaningsOf(contract: string, code: number, network: Network): [string, Record<number, string>] {
   switch (contract) {
     case network.google.verifier:
     case network.practice.verifier:
@@ -64,6 +71,6 @@ function meaningsOf(contract: string, network: Network): [string, Record<number,
     case network.recoveryPolicy:
       return ["the recovery policy", RECOVERY];
     default:
-      return ["the account", ACCOUNT];
+      return code < 3000 ? ["the guardian", GUARDIAN] : ["the account", ACCOUNT];
   }
 }

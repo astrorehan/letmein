@@ -21,15 +21,21 @@ export function Lost({ phone, name: known }: { phone: Phone; name?: string }) {
   const search = useWork();
   const [name, setName] = useState(known ?? "");
   const [home, setHome] = useState<Home>();
+  /** A real and a practice account can have the same name. Then only their owner knows which one it is. */
+  const [homes, setHomes] = useState<Home[]>([]);
   const { request } = phone.memory;
 
   const find = (wanted: string) =>
     search.run("Looking", async () => {
-      const found = await app.find(wanted);
-      if (!found) throw new Error(`There is no account called ${wanted}.`);
-      setHome(found);
-      tell("lost", found.name);
+      const found = await app.findAll(wanted);
+      if (!found.length) throw new Error(`There is no account called ${wanted}.`);
+      setHomes(found);
+      if (found.length === 1) choose(found[0]);
     });
+  function choose(home: Home) {
+    setHome(home);
+    tell("lost", home.name);
+  }
   // Coming from "Pretend this phone is lost", or from a request that is over, the name is in the address already.
   useEffect(() => {
     if (known && !request && !home) find(known);
@@ -41,6 +47,23 @@ export function Lost({ phone, name: known }: { phone: Phone; name?: string }) {
   }
 
   const found = request?.home ?? home;
+  if (!found && homes.length > 1) {
+    return (
+      <main className="room bench-room">
+        <h1>Which one is yours?</h1>
+        <KeyToBe name={homes[0].name} />
+        <div className="stack">
+          <p className="hint">Two accounts are called {homes[0].name}. The spare key tells them apart.</p>
+          {homes.map((one) => (
+            <button type="button" className="button quiet wide" key={one.account} onClick={() => choose(one)}>
+              {one.realm === "google" ? <GoogleMark size={22} /> : <Person size={22} />}
+              {one.realm === "google" ? "The one with a Google account" : "The one with a practice login"}
+            </button>
+          ))}
+        </div>
+      </main>
+    );
+  }
   if (!found) {
     return (
       <main className="room bench-room">
@@ -106,6 +129,9 @@ function Asking({ phone, home }: { phone: Phone; home: Home }) {
   const askGoogle = useGoogle();
   const { step, error, run } = useWork();
   const wait = inWords(home.wait).replace("about ", "");
+  const pause = usePoll(() => app.asksFrom(home), 15_000, home.account);
+  const left = useCountdown(pause?.readyAt, pause?.ledger);
+  const tooSoon = !pause || !!left;
 
   const ask = (practice = false) =>
     run(practice ? GOOGLE : SAVING, async (say) => {
@@ -123,16 +149,18 @@ function Asking({ phone, home }: { phone: Phone; home: Home }) {
       <p>
         This phone gets its own key. Cutting it takes <b>{wait}</b>, and until then the other phone can say no.
       </p>
-      <Action type="button" className="wide" signs="passkey" onClick={() => ask()} step={step}>
+      <Action type="button" className="wide" signs="passkey" onClick={() => ask()} step={step} disabled={tooSoon}>
         Ask for the account
       </Action>
       <p className="hint">
-        {step === SAVING
-          ? "Save it as a new passkey. Don't replace the old one."
-          : "First a passkey for this phone, then your Google login."}
+        {left
+          ? `Someone asked not long ago. The next request can go in ${countdown(left)}, so a thief can't keep asking.`
+          : step === SAVING
+            ? "Save it as a new passkey. Don't replace the old one."
+            : "First a passkey for this phone, then your Google login."}
       </p>
       {error && <Problem>{error}</Problem>}
-      {!step && <PracticeKeyLink phone={phone} name={home.name} error={error} onUse={() => ask(true)} />}
+      {!step && !tooSoon && <PracticeKeyLink phone={phone} name={home.name} error={error} onUse={() => ask(true)} />}
       {!step && <PasskeyLink phone={phone}>My passkey is on this phone already</PasskeyLink>}
     </NewKey>
   );

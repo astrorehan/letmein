@@ -132,27 +132,38 @@ export class LetMeIn {
     this.network = network;
   }
 
-  /** Opens an account. `dailyLimit` is what a Google login may spend in a day, `wait` is in ledgers. */
+  /**
+   * Opens an account. `dailyLimit` is what a Google login may spend in a day, `wait` is in ledgers. The phone signs all
+   * of it, so nobody can take the name with this passkey and a spare key of their own.
+   */
   async open(
     realm: Home["realm"],
     name: string,
-    passkey: Uint8Array,
+    phone: Phone,
     identity: Uint8Array,
     dailyLimit: bigint,
     wait: number,
   ) {
-    const args = [bytes(name), bytes(passkey), bytes(identity), amount(dailyLimit), u32(wait)];
-    const { hash, value } = await this.stellar.send(this.network[realm].directory, "open", args);
-    return { hash, home: { ...value, name, realm } as Home };
+    const { directory } = this.network[realm];
+    const choices = { name: bytes(name), identity: bytes(identity), daily_limit: amount(dailyLimit), wait: u32(wait) };
+    const proof = await phone.sign(hash(struct({ ...choices, directory: address(directory) }).toXdr()));
+    const args = [choices.name, bytes(phone.key), choices.identity, choices.daily_limit, choices.wait, bytes(proof)];
+    const { hash: tx, value } = await this.stellar.send(directory, "open", args);
+    return { hash: tx, home: { ...value, name, realm } as Home };
   }
 
-  async find(name: string): Promise<Home | undefined> {
-    const look = async (realm: Home["realm"]) => {
-      const entry = await this.stellar.read(this.network[realm].directory, "find", [bytes(name)]);
-      return entry && ({ ...entry, name, realm } as Home);
-    };
-    const [google, practice] = await Promise.all([look("google"), look("practice")]);
-    return google ?? practice ?? undefined;
+  async find(realm: Home["realm"], name: string): Promise<Home | undefined> {
+    const entry = await this.stellar.read(this.network[realm].directory, "find", [bytes(name)]);
+    return entry ? { ...entry, name, realm } : undefined;
+  }
+
+  /**
+   * Every account with this name: the real one first, then the practice one. Each realm has names of its own, and
+   * anyone can sign in as the owner of a practice account. So this is for finding your own, never for paying someone.
+   */
+  async findAll(name: string): Promise<Home[]> {
+    const homes = await Promise.all([this.find("google", name), this.find("practice", name)]);
+    return homes.filter((home) => home !== undefined);
   }
 
   /**
@@ -165,7 +176,8 @@ export class LetMeIn {
     const { token, recoveryPolicy, limitPolicy } = this.network;
     const { directory, verifier } = this.network[realm];
     const { guardian_code } = await this.stellar.read(directory, "parts");
-    const setup = { identity: bytes(identity), policy: address(recoveryPolicy), verifier: address(verifier) };
+    const contracts = { account: address(account), policy: address(recoveryPolicy), verifier: address(verifier) };
+    const setup = { ...contracts, identity: bytes(identity), wait: u32(wait) };
     const { value: guardian } = await this.stellar.deploy(guardian_code, [struct(setup)]);
 
     const add = async (name: string, on: string, signers: xdr.ScVal[], policy: string, terms: xdr.ScVal) => {
@@ -313,6 +325,18 @@ export class LetMeIn {
       throw error;
     });
     return { hash: sent?.hash, epoch, newest: Math.max(PASSKEY_RULE, ...phones.map((p) => p.id)) };
+  }
+
+  /**
+   * The first ledger in which a phone can ask for the account. After a request was cancelled or finished there is a
+   * pause: the guardian refuses with error 3, so a thief can't ask again and again until the owner misses one.
+   */
+  async asksFrom(home: Account): Promise<{ readyAt: number; ledger: number }> {
+    const [readyAt, { sequence: ledger }] = await Promise.all([
+      this.epoch(home).then((epoch) => this.stellar.read(home.guardian, "asks_from", [u32(epoch)])),
+      patiently(() => this.stellar.server.getLatestLedger()),
+    ]);
+    return { readyAt, ledger };
   }
 
   /** Goes up by one when a recovery is cancelled or finished. Every request made before that is void. */

@@ -14,6 +14,12 @@ test("the same number means something else in each contract", () => {
   assert.equal(says(network.limitPolicy), undefined);
 });
 
+test("knows a guardian by its low numbers, and an account by its high ones", () => {
+  const contract = "CDFASVDPRKBEPOF62WCJ3ZOZGM2Y3EBEAIABK3X6MXYWFZH73CWDGYXN";
+  const by = (code: number) => explain(refusedBy({ contract, code }), network)?.by;
+  assert.deepEqual([by(3), by(3000), by(4)], ["the guardian", "the account", undefined]);
+});
+
 test("names the contract that said no first", () => {
   const account = "CDFASVDPRKBEPOF62WCJ3ZOZGM2Y3EBEAIABK3X6MXYWFZH73CWDGYXN";
   const error = refusedBy(

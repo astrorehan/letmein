@@ -14,16 +14,19 @@ export function PasskeyLink({ phone, children = "I have a passkey here" }: { pho
   const signIn = () =>
     run("Looking for your account", async () => {
       const proof = await usePasskey();
-      const home = await app.find(proof.name);
-      if (home && !proof.knows(home.identity)) {
-        throw new Error(`Somebody else has the spare key of ${home.name}. Don't use that account.`);
+      const homes = await app.findAll(proof.name);
+      const mine = homes.filter((home) => proof.knows(home.identity));
+      if (homes.length && !mine.length) {
+        throw new Error(`Somebody else has the spare key of ${proof.name}. Don't use that account.`);
       }
-      for (const { id, key } of home ? (await app.rules(home)).phones : []) {
-        if (!(await proof.madeBy(key))) continue;
-        phone.save({ key: { home: home!, passkey: { id: proof.id, key }, rule: id } });
-        tell("came-in", home!.name);
-        location.hash = "#/home";
-        return;
+      for (const home of mine) {
+        for (const { id, key } of (await app.rules(home)).phones) {
+          if (!(await proof.madeBy(key))) continue;
+          phone.save({ key: { home, passkey: { id: proof.id, key }, rule: id } });
+          tell("came-in", home.name);
+          location.hash = "#/home";
+          return;
+        }
       }
       throw new Error("That passkey does not open an account here.");
     });

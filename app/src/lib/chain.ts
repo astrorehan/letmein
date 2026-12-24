@@ -47,12 +47,12 @@ export async function playMoney(home: Home, value = WELCOME_GIFT) {
   ]);
 }
 
-export const isName = (text: string) => /^[a-z0-9-]{3,20}$/.test(text);
+export const isName = (text: string) => text.length >= 3 && text.length <= 20 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(text);
 export const isAddress = (text: string) => StrKey.isValidContract(text) || StrKey.isValidEd25519PublicKey(text);
 
-/** The account with this name. Its address is remembered, so the history can say the name later. */
-export async function payee(name: string): Promise<Home | undefined> {
-  const found = await app.find(name);
+/** The account with this name in one realm. Its address is remembered, so the history can say the name later. */
+export async function payee(realm: Home["realm"], name: string): Promise<Home | undefined> {
+  const found = await app.find(realm, name);
   if (found) learnName(found.account, name);
   return found;
 }

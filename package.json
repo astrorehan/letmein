@@ -16,6 +16,7 @@
     "story": "node scripts/story.ts",
     "any-wallet": "node scripts/any-wallet.ts",
     "keep": "node scripts/keep.ts",
+    "post-keys": "node scripts/post-keys.ts",
     "test": "node --test",
     "check": "tsc --noEmit && npm run check -w app",
     "build": "npm run build -w app",

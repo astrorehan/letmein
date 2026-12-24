@@ -59,8 +59,8 @@ const asAda: Login = (action) => practiceLogin(sub, action);
 const name = `ada-${randomBytes(4).toString("hex")}`;
 console.log(`Ada opens "${name}": a passkey, a Google login as the spare key, 5 XLM a day with Google`);
 const identity = identityOf(network.practice.clientId, sub);
-await works("opened", app.open("practice", name, oldPhone.key, identity, 5n * XLM, WAIT));
-const home = (await app.find(name))!;
+await works("opened", app.open("practice", name, oldPhone, identity, 5n * XLM, WAIT));
+const home = (await app.find("practice", name))!;
 console.log(`           ${network.explorer}/contract/${home.account}`);
 const fund = [address(payer.publicKey()), address(home.account), amount(50n * XLM)];
 await works("she puts 50 XLM in", stellar.send(network.token, "transfer", fund));
@@ -107,9 +107,14 @@ await refused(
 );
 
 console.log("\nA thief gets into Ada's Google account");
+const soon = "right after another request";
+await refused(soon, home.guardian, 3, app.askForAccount(home, thiefPhone.key, asAda));
+const { readyAt, ledger } = await app.asksFrom(home);
+await wait(readyAt - ledger);
 const theirs = await works("the thief asks for the account", app.askForAccount(home, thiefPhone.key, asAda));
 console.log(`  seen     Ada's phone sees ${(await app.requests(home)).waiting.length} request`);
 await works("Ada's phone cancels it", app.cancel(home, ada));
+await refused("the thief, asking again at once", home.guardian, 3, app.askForAccount(home, thiefPhone.key, asAda));
 await wait(WAIT);
 await refused("the thief, after the wait", network.recoveryPolicy, 3238, app.finish(home, thiefPhone.key));
 const { state } = await app.progress(home, thiefPhone.key, theirs);

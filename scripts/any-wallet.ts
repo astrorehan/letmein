@@ -158,6 +158,10 @@ await again.connectWallet({ contractId, credentialId: newer.id });
 await byKit("the kit pays 20 XLM on the new phone", again.transfer(network.token, shop, 20));
 
 console.log("\nA thief gets into Ada's Google account");
+console.log("  ...      until the spare key may ask again, about a minute");
+for (let pause = await letmein.asksFrom(account); pause.ledger < pause.readyAt; pause = await letmein.asksFrom(account)) {
+  await new Promise((r) => setTimeout(r, 2000));
+}
 const { hash: asked } = await letmein.askForAccount(account, newPhone().passkey.key, google);
 say("asks for the wallet", asked);
 const { waiting } = await letmein.requests(account);

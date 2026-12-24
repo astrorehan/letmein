@@ -18,11 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: keys
     steps:
-      # The new contracts wait a day for Google's keys, and the site moves to them after that. Until then their addresses
-      # are only on this branch, so that main, the live site and what the README says all fit together.
       - uses: actions/checkout@v5
-        with:
-          ref: safer-keys
       - uses: actions/setup-node@v5
         with:
           node-version: 22

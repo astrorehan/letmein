@@ -9,7 +9,7 @@ import network from "../deployments/testnet.json" with { type: "json" };
 import { FAKES, LetMeIn, Refused, Stellar, VAULT, XLM, attacksOn, explain } from "../client/src/index.ts";
 
 const app = new LetMeIn(new Stellar(network.rpc, network.passphrase, Keypair.random()), network);
-const home = await app.find(VAULT.name);
+const home = await app.find("google", VAULT.name);
 if (!home) throw new Error("There is no vault on this network.");
 const money = await app.balance(home.account);
 console.log(`The vault holds ${(Number(money) / Number(XLM)).toLocaleString("en-US")} XLM on Stellar testnet.`);

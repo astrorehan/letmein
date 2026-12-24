@@ -114,7 +114,7 @@ function useVault() {
     const later = setTimeout(async () => {
       try {
         const [{ app }, { inXlm }] = await Promise.all([import("./lib/chain.ts"), import("./lib/money.ts")]);
-        const vault = await app.find("vault");
+        const vault = await app.find("google", "vault");
         if (vault && !gone) setBalance(inXlm(await app.balance(vault.account), 0));
       } catch (error) {
         console.warn(error);
