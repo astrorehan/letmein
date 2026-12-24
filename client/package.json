@@ -1,0 +1,17 @@
+{
+  "name": "letmein-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": "./src/letmein.js",
+  "scripts": {
+    "story": "node ../scripts/story.js"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  },
+  "overrides": {
+    "axios": "^1.21.2"
+  }
+}

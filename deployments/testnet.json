@@ -1,0 +1,17 @@
+{
+  "network": "testnet",
+  "rpc": "https://soroban-testnet.stellar.org",
+  "passphrase": "Test SDF Network ; September 2015",
+  "google_client_id": "1004066603843-pjfoofvuk081oisq5v73u1eosesbjg65.apps.googleusercontent.com",
+  "google_keys": "CCVPWC44IU3R3KBTXLZIYYK64D3S5I3N5OL7KV3ASCKKI6AQS446ALTH",
+  "google_verifier": "CAR3U5PVCQWG267B5JNYYXQ35VKC7F2BBNVSNJZLAPGQMKSGLSCYAZ7Y",
+  "webauthn_verifier": "CDTH23EODIRLMALOMIFEJT63NSLZBGNIZ3U36S6SHFCVWRCHALI7LATV",
+  "recovery_policy": "CBIO7F6IRNKJQP4MEUTSN5OA2U6HA6RTLM7DWM3CKWQSSZELFQQH2KTS",
+  "limit_policy": "CD34BROTYRFLH34ULBYSLCI7TTZP754CJXLMAGIQFNHXBL5APZS4G6E6",
+  "wasm": {
+    "google_keys": "420dc4cdbeefb085626686c5a235734201d1bca461a818b579187d67d703cd64",
+    "google_verifier": "acb1e4ca159b7b5af94406f1992a8e2858b9e5f1c043f50618defa7a93cbb594",
+    "google_guardian": "6d465b50ef1bb00a7277a8bdc8fa94e4f8e7100c1f6c26ec75ce6b51a4e738b4",
+    "letmein_account": "ca4f6d22a99460927a649250e40a054f41535eda03f7e2db96cb42915e53ffeb"
+  }
+}
