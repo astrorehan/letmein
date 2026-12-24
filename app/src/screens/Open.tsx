@@ -1,4 +1,5 @@
-import { XLM, base64url, identityOf, readLogin } from "letmein-client";
+import { XLM, base64url, identityOf, readLogin } from "letmein-stellar";
+import { phoneWith } from "letmein-stellar/browser";
 import { type ReactNode, useEffect, useState } from "react";
 import { practiceOwner, useGoogleWindow } from "../GoogleSheet.tsx";
 import { Check, Fingerprint, GoogleMark, Person } from "../icons.tsx";
@@ -7,7 +8,6 @@ import { useWork } from "../lib/errors.ts";
 import { network } from "../lib/network.ts";
 import { tell } from "../lib/story.ts";
 import { WAITS, inWords } from "../lib/time.ts";
-import { phoneWith } from "../lib/webauthn.ts";
 import { Bench } from "../lock/Key.tsx";
 import { cutsOf } from "../lock/geometry.ts";
 import { useGlide } from "../lock/slide.ts";
@@ -66,7 +66,7 @@ export function Open({ phone, next }: { phone: Phone; next: string }) {
         await warmUp();
         return proof;
       };
-      const { home } = await app.open(realm, name, { key, sign: signsOnce }, identity, BigInt(limit) * XLM, wait);
+      const { home } = await app.open(name, { key, sign: signsOnce }, { realm, identity, dailyLimit: BigInt(limit) * XLM, wait });
       phone.save({ key: { home, passkey, rule: 0 } });
       setOpened(true);
       // The account is open. Without its play money it is only empty, and there is a button for more.

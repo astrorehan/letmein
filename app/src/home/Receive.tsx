@@ -1,4 +1,4 @@
-import type { Home } from "letmein-client";
+import type { Home } from "letmein-stellar";
 import { useState } from "react";
 import { Send } from "../icons.tsx";
 import { fromXlm } from "../lib/money.ts";

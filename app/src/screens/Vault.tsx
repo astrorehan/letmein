@@ -1,4 +1,6 @@
-import { type Attack, FAKES, type Fake, type Refusal, Refused, VAULT, attacksOn, explain, takeWith } from "letmein-client";
+import { type Refusal, Refused, explain } from "letmein-stellar";
+import { type Attack, VAULT, attacksOn, takeWith } from "letmein-stellar/attacks";
+import { FAKES, type Fake } from "letmein-stellar/fakes";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useGoogle } from "../GoogleSheet.tsx";
 import { Close, Mask } from "../icons.tsx";

@@ -1,8 +1,8 @@
-import { type Home, type Login, nonceFor, practiceLogin } from "letmein-client";
+import { type Home, type Login, nonceFor, practiceLogin } from "letmein-stellar";
+import { signInWithGoogle } from "letmein-stellar/browser";
 import { type ReactNode, createContext, useContext, useEffect, useRef, useState } from "react";
 import { Info, Mask, Person } from "./icons.tsx";
 import { reason } from "./lib/errors.ts";
-import { signInWithGoogle } from "./lib/google.ts";
 import { network } from "./lib/network.ts";
 import { Action, GoogleButton, Problem, Sheet } from "./ui.tsx";
 
@@ -39,13 +39,14 @@ export function useGoogleWindow() {
   /** Call it from a click, or the browser won't open the window. */
   function signIn(nonce: string, use: (token: string) => void | Promise<void>) {
     attempt.current?.abort();
-    attempt.current = new AbortController();
+    const { signal } = (attempt.current = new AbortController());
     setProblem(undefined);
     setWaiting(true);
-    signInWithGoogle(network.google.clientId, nonce, attempt.current.signal)
+    signInWithGoogle(nonce, { clientId: network.google.clientId, returnTo: location.origin + import.meta.env.BASE_URL, signal })
       .then(use)
-      .catch((error) => setProblem(reason(error)))
-      .finally(() => setWaiting(false));
+      .catch((error) => signal.aborted || setProblem(reason(error)))
+      // After a second click, the first window is nobody's business any more.
+      .finally(() => signal.aborted || setWaiting(false));
   }
   return { waiting, problem, signIn };
 }

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>First account</title>
+    <style>
+      :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
+      body { max-width: 34rem; margin: 0 auto; padding: 2rem 1rem; }
+      section { margin: 1.5rem 0; }
+      input, button { font: inherit; padding: 0.5rem 0.75rem; margin: 0.25rem 0.5rem 0.25rem 0; }
+      #log { padding-left: 1.25rem; }
+      #log .no { color: light-dark(#a11, #f88); }
+      [hidden] { display: none; }
+    </style>
+  </head>
+  <body>
+    <h1>First account</h1>
+    <p>A Stellar account with a passkey, and a spare key for when the phone is gone. Testnet, play money.</p>
+
+    <section id="outside">
+      <label>Name <input id="name" value="" autocomplete="off" /></label>
+      <button id="open">Open an account</button>
+      <button id="lost">I lost my phone</button>
+      <button id="sign-in">I have a passkey here</button>
+    </section>
+
+    <section id="waiting" hidden>
+      <p>This phone asked for <b id="wanted"></b>. <span id="state"></span></p>
+      <button id="finish" disabled>Come in</button>
+    </section>
+
+    <section id="inside" hidden>
+      <p><b id="who"></b> holds <b id="balance">…</b></p>
+      <p id="alarm" hidden>Someone is asking for this account. <button id="no">No, keep them out</button></p>
+      <button id="fill">Get play money</button>
+      <button id="pay">Pay 1 XLM to cafe</button>
+      <button id="leave">Pretend this phone is lost</button>
+    </section>
+
+    <ol id="log" aria-live="polite"></ol>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

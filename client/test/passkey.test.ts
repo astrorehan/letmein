@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { type KeyObject, createHash, createPublicKey, generateKeyPairSync, sign, verify } from "node:crypto";
 import { test } from "node:test";
 import { scValToNative, xdr } from "@stellar/stellar-sdk";
-import { type Phone, base64url, fromBase64url, fromDer, passkeySignature, softwarePhone, utf8 } from "../src/index.ts";
+import { base64url, fromBase64url, utf8 } from "../src/bytes.ts";
+import type { Phone } from "../src/index.ts";
+import { fromDer, passkeySignature, softwarePhone } from "../src/passkey.ts";
 
 const HALF_ORDER = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n / 2n;
 const data = Buffer.from("anything at all");

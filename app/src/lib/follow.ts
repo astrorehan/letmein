@@ -1,4 +1,4 @@
-import type { Home, Requests } from "letmein-client";
+import type { Home, Requests } from "letmein-stellar";
 import { useEffect, useRef, useState } from "react";
 import { usePoll } from "../ui.tsx";
 import { app, stellar } from "./chain.ts";

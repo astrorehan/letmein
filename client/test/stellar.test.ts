@@ -11,7 +11,8 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import network from "../../deployments/testnet.json" with { type: "json" };
-import { Stellar, address, amount, base64url } from "../src/index.ts";
+import { Refused, Stellar, address, amount, base64url } from "../src/index.ts";
+import { contractAddress } from "../src/stellar.ts";
 
 const ACCOUNT = network.google.directory; // any addresses will do
 const [CAFE, THIEF] = [network.google.verifier, network.practice.verifier];
@@ -156,4 +157,55 @@ test("signs the call it was asked for, whatever the node suggests", async () => 
   };
   assert.deepEqual(signed.map(base64url), [base64url(payloadFor(CAFE))]);
   assert.notEqual(base64url(signed[0]), base64url(payloadFor(THIEF)));
+});
+
+test("signs the calls inside a call too, and tells the account how many there are", async () => {
+  const seen: Transaction[] = [];
+  const stellar = new Stellar(network.rpc, network.passphrase, Keypair.random());
+  stellar.server = hostileNode(seen);
+  const pay = (to: string) => ({ contract: network.token, name: "transfer", args: [address(ACCOUNT), address(to), amount(5n)] });
+  let signed: [string, number | undefined] | undefined;
+  const sign = async (payload: Uint8Array, calls?: number) => {
+    signed = [Buffer.from(payload).toString("hex"), calls];
+    return xdr.ScVal.scvVoid();
+  };
+  await stellar.read(CAFE, "sell", [], { as: ACCOUNT, sign }, [pay(CAFE), { ...pay(CAFE), inside: [pay(CAFE)] }]);
+  const [call] = seen[1].operations as unknown as { auth: xdr.SorobanAuthorizationEntry[] }[];
+  const [entry] = call.auth;
+  const root = entry.rootInvocation;
+  const paid = paymentTo(CAFE).toXdr("base64");
+  assert.deepEqual(root.subInvocations.map((sub) => sub.subInvocations.length), [0, 1]);
+  assert.equal(root.subInvocations[0].toXdr("base64"), paid);
+  assert.equal(root.subInvocations[1].subInvocations[0].toXdr("base64"), paid);
+  const preimage = buildAuthorizationEntryPreimage(entry, LEDGER + 60, network.passphrase);
+  assert.deepEqual(signed, [Buffer.from(hash(preimage.toXdr())).toString("hex"), 4]);
+});
+
+test("works out the address of a contract it makes, whatever the node says it is", async () => {
+  const sent: Transaction[] = [];
+  const payer = Keypair.random();
+  const stellar = new Stellar(network.rpc, network.passphrase, payer);
+  const returnValue = address(THIEF);
+  stellar.server = {
+    ...slowNode([{ status: "PENDING" }], sent),
+    pollTransaction: async () => ({ status: "SUCCESS", returnValue }),
+  } as unknown as rpc.Server;
+  const made = await stellar.deploy(new Uint8Array(32), []);
+  assert.notEqual(made, THIEF);
+  // The salt that went out decides it.
+  const [{ func }] = sent[0].operations as unknown as { func: { value: xdr.CreateContractArgsV2 } }[];
+  const { salt } = (func.value.contractIdPreimage as unknown as { value: { salt: Uint8Array } }).value;
+  assert.equal(made, contractAddress(network.passphrase, payer.publicKey(), salt));
+});
+
+test("doesn't call a transaction refused when nobody knows yet", async () => {
+  const stellar = new Stellar(network.rpc, network.passphrase, Keypair.random());
+  stellar.server = {
+    ...slowNode([{ status: "PENDING" }], []),
+    pollTransaction: async () => ({ status: "NOT_FOUND" }),
+  } as unknown as rpc.Server;
+  await assert.rejects(stellar.send(network.token, "transfer", []), (error: Error) => {
+    assert.match(error.message, /No answer about transaction hash 1 yet/);
+    return !(error instanceof Refused);
+  });
 });

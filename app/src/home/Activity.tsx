@@ -1,4 +1,4 @@
-import type { Happening, Home } from "letmein-client";
+import type { Happening, Home } from "letmein-stellar";
 import { type ReactNode, useState } from "react";
 import { Clock, Close, GoogleMark, KeyL, Person, PhoneIcon, Receive, Send, Shield } from "../icons.tsx";
 import { nameOf } from "../lib/chain.ts";

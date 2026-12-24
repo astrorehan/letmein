@@ -1,4 +1,4 @@
-import type { Home, PhoneRule } from "letmein-client";
+import type { Home, PhoneRule } from "letmein-stellar";
 import type { ReactNode } from "react";
 import { External, Fingerprint, GoogleMark, KeyL, Mask, Person, PhoneIcon } from "../icons.tsx";
 import { EMBEDDED, nextPhone } from "../lib/device.ts";

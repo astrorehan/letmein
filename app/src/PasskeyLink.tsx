@@ -1,9 +1,9 @@
+import { hasPasskeys, signIn } from "letmein-stellar/browser";
 import { useEffect, useState } from "react";
 import { Fingerprint } from "./icons.tsx";
 import { app } from "./lib/chain.ts";
 import { useWork } from "./lib/errors.ts";
 import { tell } from "./lib/story.ts";
-import { hasPasskeys, usePasskey } from "./lib/webauthn.ts";
 import { Problem } from "./ui.tsx";
 import type { Phone } from "./Wallet.tsx";
 
@@ -11,29 +11,17 @@ import type { Phone } from "./Wallet.tsx";
 export function PasskeyLink({ phone, children = "I have a passkey here" }: { phone: Phone; children?: string }) {
   const { step, error, run } = useWork();
 
-  const signIn = () =>
+  const comeIn = () =>
     run("Looking for your account", async () => {
-      const proof = await usePasskey();
-      const homes = await app.findAll(proof.name);
-      const mine = homes.filter((home) => proof.knows(home.identity));
-      if (homes.length && !mine.length) {
-        throw new Error(`Somebody else has the spare key of ${proof.name}. Don't use that account.`);
-      }
-      for (const home of mine) {
-        for (const { id, key } of (await app.rules(home)).phones) {
-          if (!(await proof.madeBy(key))) continue;
-          phone.save({ key: { home, passkey: { id: proof.id, key }, rule: id } });
-          tell("came-in", home.name);
-          location.hash = "#/home";
-          return;
-        }
-      }
-      throw new Error("That passkey does not open an account here.");
+      const key = await signIn(app);
+      phone.save({ key });
+      tell("came-in", key.home.name);
+      location.hash = "#/home";
     });
 
   return (
     <div className="passkey-link">
-      <button type="button" className="link" onClick={signIn} disabled={!!step}>
+      <button type="button" className="link" onClick={comeIn} disabled={!!step}>
         <Fingerprint size={20} />
         {step ?? children}
       </button>

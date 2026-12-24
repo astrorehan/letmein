@@ -1,5 +1,5 @@
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
-import { type Home, LetMeIn, Stellar, XLM, address, amount } from "letmein-client";
+import { type Home, LetMeIn, Stellar, XLM, address, amount, isName } from "letmein-stellar";
 import { HERE, PHONE, stored } from "./device.ts";
 import { network } from "./network.ts";
 
@@ -47,7 +47,7 @@ export async function playMoney(home: Home, value = WELCOME_GIFT) {
   ]);
 }
 
-export const isName = (text: string) => text.length >= 3 && text.length <= 20 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(text);
+export { isName };
 export const isAddress = (text: string) => StrKey.isValidContract(text) || StrKey.isValidEd25519PublicKey(text);
 
 /** The account with this name in one realm. Its address is remembered, so the history can say the name later. */

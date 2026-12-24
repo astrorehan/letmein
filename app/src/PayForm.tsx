@@ -1,4 +1,4 @@
-import type { Approve, Home } from "letmein-client";
+import type { Approve, Home } from "letmein-stellar";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { Check, Person } from "./icons.tsx";
 import { app, familiarNames, isAddress, isName, nameOf, payee, short } from "./lib/chain.ts";

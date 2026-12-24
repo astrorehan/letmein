@@ -1,9 +1,9 @@
+import { phoneWith } from "letmein-stellar/browser";
 import { useState } from "react";
 import { Send } from "../icons.tsx";
 import { app, isName } from "../lib/chain.ts";
 import { fromXlm, xlm } from "../lib/money.ts";
 import { tell } from "../lib/story.ts";
-import { phoneWith } from "../lib/webauthn.ts";
 import { PayForm } from "../PayForm.tsx";
 import { Tray, usePoll } from "../ui.tsx";
 import type { Phone } from "../Wallet.tsx";

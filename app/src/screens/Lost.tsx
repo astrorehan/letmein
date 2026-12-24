@@ -1,4 +1,4 @@
-import type { Dead, Home, Progress } from "letmein-client";
+import type { Dead, Home, Progress } from "letmein-stellar";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { GOOGLE_PASSWORD, useGoogle } from "../GoogleSheet.tsx";
 import { Arrow, Fingerprint, GoogleMark, KeyL, Person } from "../icons.tsx";

@@ -1,7 +1,7 @@
 import { Address, hash, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
-import { same } from "./bytes.ts";
+import { same, utf8 } from "./bytes.ts";
 import { type Network, type Realm, address, amount, bytes, list, struct, symbol, u32 } from "./network.ts";
-import { Refused, type Approve, type Stellar, patiently, tooBig } from "./stellar.ts";
+import { Refused, type Approve, type Stellar, contractAddress, patiently, tooBig } from "./stellar.ts";
 
 /** Rule numbers of an account that the directory opened. */
 export const PASSKEY_RULE = 0;
@@ -32,7 +32,7 @@ export interface Home extends Account {
   name: string;
 }
 
-/** A spare key for an account that has none yet. */
+/** What the spare key is, and what it may do. */
 export interface SpareKey {
   realm: Account["realm"];
   /** Whose Google account it is, from `identityOf`. */
@@ -121,6 +121,9 @@ export type Happening = { ledger: number; at: string; tx: string; id: string } &
   | { kind: "phone-removed"; rule: number }
 );
 
+/** Whether the directory would take this name: 3 to 20 letters and digits, with single dashes between them. */
+export const isName = (text: string): boolean => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(text) && text.length >= 3 && text.length <= 20;
+
 export class LetMeIn {
   stellar: Stellar;
   network: Network;
@@ -133,28 +136,62 @@ export class LetMeIn {
   }
 
   /**
-   * Opens an account. `dailyLimit` is what a Google login may spend in a day, `wait` is in ledgers. The phone signs all
-   * of it, so nobody can take the name with this passkey and a spare key of their own.
+   * Opens an account. The phone signs the name and everything about the spare key, so nobody can take the name with
+   * this passkey and a spare key of their own.
    */
-  async open(
-    realm: Home["realm"],
-    name: string,
-    phone: Phone,
-    identity: Uint8Array,
-    dailyLimit: bigint,
-    wait: number,
-  ) {
+  async open(name: string, phone: Phone, spareKey: SpareKey): Promise<{ hash: string; home: Home }> {
+    const { realm, identity, dailyLimit, wait } = spareKey;
     const { directory } = this.network[realm];
     const choices = { name: bytes(name), identity: bytes(identity), daily_limit: amount(dailyLimit), wait: u32(wait) };
     const proof = await phone.sign(hash(struct({ ...choices, directory: address(directory) }).toXdr()));
     const args = [choices.name, bytes(phone.key), choices.identity, choices.daily_limit, choices.wait, bytes(proof)];
     const { hash: tx, value } = await this.stellar.send(directory, "open", args);
-    return { hash: tx, home: { ...value, name, realm } as Home };
+    return { hash: tx, home: this.#home(realm, name, { ...value, identity, wait }) };
+  }
+
+  /**
+   * An answer of the directory, if it can be true. The addresses of an account and its guardian follow from the directory
+   * and the name. So a dishonest node can't name an account of its own, for somebody to put their money in.
+   */
+  #home(realm: Home["realm"], name: string, entry: Omit<Home, "name" | "realm">): Home {
+    const { directory } = this.network[realm];
+    const made = (role: string) => contractAddress(this.network.passphrase, directory, hash(utf8(`${role}/${name}`)));
+    if (entry.account !== made("account") || entry.guardian !== made("guardian")) {
+      throw new Error(`The network node gave a false address for ${name}. Use another node.`);
+    }
+    return { ...entry, name, realm };
+  }
+
+  /**
+   * Makes the two contracts an app needs for a Google client ID of its own: a verifier that takes only logins made for
+   * that app, and an empty directory of accounts. They use the same code, the same rules and the same copy of Google's
+   * keys as ours, and nobody has power over them. Do it once, keep the answer, and use it as the network's `google`.
+   */
+  async newRealm(
+    clientId: string,
+    { shortestWait, highestLimit }: Pick<Realm, "shortestWait" | "highestLimit"> = this.network.google,
+  ): Promise<Realm> {
+    const { code, passkeyVerifier, recoveryPolicy, limitPolicy, token } = this.network;
+    const { keys } = this.network.google;
+    const verifier = await this.stellar.deploy(fromHex(code.verifier), [address(keys), bytes(clientId)]);
+    const setup = struct({
+      account_code: bytes(fromHex(code.account)),
+      guardian_code: bytes(fromHex(code.guardian)),
+      google_verifier: address(verifier),
+      passkey_verifier: address(passkeyVerifier),
+      recovery_policy: address(recoveryPolicy),
+      limit_policy: address(limitPolicy),
+      token: address(token),
+      shortest_wait: u32(shortestWait),
+      highest_limit: amount(BigInt(highestLimit)),
+    });
+    const directory = await this.stellar.deploy(fromHex(code.directory), [setup]);
+    return { clientId, directory, verifier, keys, shortestWait, highestLimit };
   }
 
   async find(realm: Home["realm"], name: string): Promise<Home | undefined> {
     const entry = await this.stellar.read(this.network[realm].directory, "find", [bytes(name)]);
-    return entry ? { ...entry, name, realm } : undefined;
+    return entry ? this.#home(realm, name, entry) : undefined;
   }
 
   /**
@@ -174,11 +211,10 @@ export class LetMeIn {
   async addSpareKey(account: string, approve: Approve, spareKey: SpareKey): Promise<Account> {
     const { realm, identity, dailyLimit, wait } = spareKey;
     const { token, recoveryPolicy, limitPolicy } = this.network;
-    const { directory, verifier } = this.network[realm];
-    const { guardian_code } = await this.stellar.read(directory, "parts");
+    const { verifier } = this.network[realm];
     const contracts = { account: address(account), policy: address(recoveryPolicy), verifier: address(verifier) };
     const setup = { ...contracts, identity: bytes(identity), wait: u32(wait) };
-    const { value: guardian } = await this.stellar.deploy(guardian_code, [struct(setup)]);
+    const guardian = await this.stellar.deploy(fromHex(this.network.code.guardian), [struct(setup)]);
 
     const add = async (name: string, on: string, signers: xdr.ScVal[], policy: string, terms: xdr.ScVal) => {
       const policies = xdr.ScVal.scvMap([new xdr.ScMapEntry({ key: address(policy), val: terms })]);
@@ -289,10 +325,11 @@ export class LetMeIn {
     signer?: xdr.ScVal,
     sign?: (digest: Uint8Array) => Promise<Uint8Array>,
   ): Approve {
-    const rules = list([u32(rule)]);
     return {
       as: account,
-      sign: async (payload) => {
+      sign: async (payload, calls = 1) => {
+        // One rule for the call, and one for each call inside it.
+        const rules = list(Array.from({ length: calls }, () => u32(rule)));
         const message = struct({
           account: address(account),
           signature_payload: bytes(payload),
@@ -570,6 +607,8 @@ const unlessRefused = <T>(answer: Promise<T>): Promise<T | undefined> =>
     if (error instanceof Refused) return undefined;
     throw error;
   });
+
+const fromHex = (text: string) => Uint8Array.from(text.match(/../g) ?? [], (byte) => Number.parseInt(byte, 16));
 
 /** A signer that a contract checks: the contract, and what it knows the signer by. */
 const external = (verifier: string, key: Uint8Array) => list([symbol("External"), address(verifier), bytes(key)]);

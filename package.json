@@ -8,18 +8,21 @@
   },
   "workspaces": [
     "client",
-    "app"
+    "app",
+    "examples/*"
   ],
   "scripts": {
-    "dev": "npm run dev -w app",
+    "dev": "npm run -s build -w client && npm run dev -w app",
+    "example": "npm run -s build -w client && npm start -w letmein-example",
     "break-in": "node scripts/break-in.ts",
     "story": "node scripts/story.ts",
     "any-wallet": "node scripts/any-wallet.ts",
     "keep": "node scripts/keep.ts",
+    "try-package": "node scripts/try-package.ts",
     "post-keys": "node scripts/post-keys.ts",
-    "test": "node --test",
-    "check": "tsc --noEmit && npm run check -w app",
-    "build": "npm run build -w app",
+    "test": "npm run -s build -w client && node --test",
+    "check": "npm run -s build -w client && tsc --noEmit && npm run check -w app && npm run check -w letmein-example",
+    "build": "npm run -s build -w client && npm run build -w app",
     "e2e": "npm run e2e -w app"
   },
   "devDependencies": {

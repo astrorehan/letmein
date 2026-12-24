@@ -1,4 +1,4 @@
-import { XLM } from "letmein-client";
+import { XLM } from "letmein-stellar";
 
 /** "1,234.5". Exact, because people approve what they read. With fewer `digits` the rest is cut off, never rounded up. */
 export function inXlm(value: bigint, digits = 7): string {

@@ -16,6 +16,14 @@ export interface Realm {
   highestLimit: string;
 }
 
+/** The code our contracts are made from, by its hash. Known here, so that no node can slip in code of its own. */
+export interface Code {
+  account: string;
+  guardian: string;
+  verifier: string;
+  directory: string;
+}
+
 /** What `deployments/testnet.json` holds. */
 export interface Network {
   rpc: string;
@@ -25,6 +33,7 @@ export interface Network {
   passkeyVerifier: string;
   recoveryPolicy: string;
   limitPolicy: string;
+  code: Code;
   google: Realm;
   practice: Realm;
 }

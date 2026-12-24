@@ -59,7 +59,7 @@ const asAda: Login = (action) => practiceLogin(sub, action);
 const name = `ada-${randomBytes(4).toString("hex")}`;
 console.log(`Ada opens "${name}": a passkey, a Google login as the spare key, 5 XLM a day with Google`);
 const identity = identityOf(network.practice.clientId, sub);
-await works("opened", app.open("practice", name, oldPhone, identity, 5n * XLM, WAIT));
+await works("opened", app.open(name, oldPhone, { realm: "practice", identity, dailyLimit: 5n * XLM, wait: WAIT }));
 const home = (await app.find("practice", name))!;
 console.log(`           ${network.explorer}/contract/${home.account}`);
 const fund = [address(payer.publicKey()), address(home.account), amount(50n * XLM)];

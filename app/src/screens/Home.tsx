@@ -1,3 +1,4 @@
+import { type SignedIn, phoneWith } from "letmein-stellar/browser";
 import { useEffect, useRef, useState } from "react";
 import { Activity } from "../home/Activity.tsx";
 import { Alarm } from "../home/Alarm.tsx";
@@ -6,13 +7,11 @@ import { Receive } from "../home/Receive.tsx";
 import { GOOGLE_PASSWORD } from "../GoogleSheet.tsx";
 import { Fingerprint, GoogleMark, Plus, Receive as ReceiveIcon, Send, Shield } from "../icons.tsx";
 import { app, playMoney } from "../lib/chain.ts";
-import type { Key } from "../lib/device.ts";
 import { useWork } from "../lib/errors.ts";
 import { useDiary, useRequests } from "../lib/follow.ts";
 import { inXlm, xlm } from "../lib/money.ts";
 import { txUrl } from "../lib/network.ts";
 import { tell } from "../lib/story.ts";
-import { phoneWith } from "../lib/webauthn.ts";
 import { WholeKey } from "../lock/Key.tsx";
 import { cutsOf } from "../lock/geometry.ts";
 import { PASSKEY } from "../lock/keys.tsx";
@@ -22,7 +21,7 @@ import type { Phone } from "../Wallet.tsx";
 
 interface Props {
   phone: Phone;
-  open: Key;
+  open: SignedIn;
   /** This phone just got the account back, so an old phone may still be out there. */
   back: boolean;
 }

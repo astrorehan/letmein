@@ -93,13 +93,12 @@ function strangeAccount() {
   const deployed: unknown[] = [];
   const { stellar } = networkWith(rules);
   const read = async (contract: string, name: string, args: xdr.ScVal[] = []) => {
-    if (name === "parts") return { guardian_code: key(9) };
     if (name === "get_config") return terms[scValToNative(args[0])];
     return stellar.read(contract, name, args);
   };
   const deploy = async (code: Uint8Array, args: xdr.ScVal[]) => {
-    deployed.push(code, ...args.map((arg) => scValToNative(arg)));
-    return { value: guardian };
+    deployed.push(Buffer.from(code).toString("hex"), ...args.map((arg) => scValToNative(arg)));
+    return guardian;
   };
   const send = async (contract: string, name: string, args: xdr.ScVal[], approve: unknown) => {
     assert.deepEqual([contract, name, approve], [ACCOUNT, "add_context_rule", "the owner"]);
@@ -119,7 +118,8 @@ test("gives any account the same two rules that ours start with, and finds them 
   const { identity } = home;
   const spareKey = { realm: "google", identity, dailyLimit: 5n * XLM, wait: 3 * DAY } as const;
   const account = await app.addSpareKey(ACCOUNT, "the owner" as never, spareKey);
-  assert.deepEqual(deployed, [key(9), { account: ACCOUNT, identity, policy: recoveryPolicy, verifier, wait: 3 * DAY }]);
+  const setup = { account: ACCOUNT, identity, policy: recoveryPolicy, verifier, wait: 3 * DAY };
+  assert.deepEqual(deployed, [network.code.guardian, setup]);
   assert.deepEqual([rules[5], rules[6]], [recovery, dailyLimit]);
   assert.deepEqual(terms, {
     5: { guardians: [guardian], threshold: 1, delay_ledgers: 3 * DAY, expiry_ledgers: 7 * DAY },

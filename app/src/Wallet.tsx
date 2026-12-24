@@ -1,11 +1,11 @@
-import { same } from "letmein-client/bytes";
+import { type Passkey, createPasskey, practicePasskey } from "letmein-stellar/browser";
+import { same } from "letmein-stellar/bytes";
 import { useEffect, useState } from "react";
 import type { Shelf } from "./App.tsx";
 import { GoogleProvider } from "./GoogleSheet.tsx";
 import { warmUp } from "./lib/chain.ts";
-import type { Memory, Passkey } from "./lib/device.ts";
+import { type Memory, phoneName } from "./lib/device.ts";
 import { reason } from "./lib/errors.ts";
-import { createPasskey, practiceKey } from "./lib/webauthn.ts";
 import { Home } from "./screens/Home.tsx";
 import { Lost } from "./screens/Lost.tsx";
 import { Open } from "./screens/Open.tsx";
@@ -40,7 +40,10 @@ export default function Wallet({ page, detail, memory, save }: { page: string; d
     async passkeyFor(name, identity, practice) {
       const { unused } = memory;
       if (unused?.name === name && same(unused.identity, identity)) return unused.passkey;
-      const passkey = practice ? await practiceKey() : await createPasskey(name, identity);
+      const label = [name, phoneName()].filter(Boolean).join(", ");
+      const passkey = practice
+        ? await practicePasskey()
+        : await createPasskey(name, identity, { app: "LetMeIn", label });
       save({ ...memory, unused: { name, identity, passkey } });
       return passkey;
     },

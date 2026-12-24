@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { type JsonWebKeyInput, createPublicKey, verify } from "node:crypto";
 import { test } from "node:test";
-import { PRACTICE_CLIENT_ID, PRACTICE_KEY, base64url, identityOf, practiceLogin, readLogin, utf8 } from "../src/index.ts";
+import { utf8 } from "../src/bytes.ts";
+import { PRACTICE_CLIENT_ID, PRACTICE_KEY, base64url, identityOf, practiceLogin, readLogin } from "../src/index.ts";
 
 const action = Uint8Array.from({ length: 32 }, (_, i) => i * 7);
 

@@ -27,7 +27,7 @@ for (const [realm, name, money] of [
   writeFileSync(file, JSON.stringify(keys, null, 2), { mode: 0o600 });
   // No Google account has an ID like this one, so the passkey is the only way in.
   const identity = identityOf(network[realm].clientId, `letmein-${name}`);
-  const { home } = await app.open(realm, name, phone, identity, 10n * XLM, 7 * DAYS);
+  const { home } = await app.open(name, phone, { realm, identity, dailyLimit: 10n * XLM, wait: 7 * DAYS });
   const gift = [address(payer.publicKey()), address(home.account), amount(money * XLM)];
   await stellar.send(network.token, "transfer", gift);
   console.log(realm, name, home.account, `${money} XLM`);

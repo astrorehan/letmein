@@ -6,8 +6,8 @@
  */
 import { BASE_FEE, Keypair, Operation, SorobanDataBuilder, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
 import network from "../deployments/testnet.json" with { type: "json" };
-import { LetMeIn, PRACTICE_KID, RECOVERY_RULE, Stellar, VAULT, address } from "../client/src/index.ts";
-import { u32 } from "../client/src/network.ts";
+import { VAULT } from "../client/src/attacks.ts";
+import { LetMeIn, PRACTICE_KID, RECOVERY_RULE, Stellar, address, u32 } from "../client/src/index.ts";
 
 const DAY = 17_280;
 const DAYS = 90;

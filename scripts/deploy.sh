@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Puts every contract on testnet and writes deployments/testnet.json. Then every poster runs `npm run post-keys`.
+# Puts every contract on testnet and writes deployments/testnet.json, also into the package. Then every poster runs `npm run post-keys`.
 # Usage: scripts/deploy.sh <stellar key name>
 # Needs, for example from .env:
 #   GOOGLE_CLIENT_ID
@@ -25,6 +25,8 @@ recovery=$(deploy oz_social_recovery_policy)
 limit=$(deploy oz_spending_limit_policy)
 account_code=$(upload letmein_account)
 guardian_code=$(upload google_guardian)
+verifier_code=$(upload google_verifier)
+directory_code=$(upload directory)
 
 DAY=17280 XLM=10000000
 
@@ -55,7 +57,7 @@ google=$(realm "$GOOGLE_CLIENT_ID" "$GOOGLE_POSTERS" "$GOOGLE_WARDEN" 86400 $DAY
 practice=$(realm letmein-practice "$me" "$me" 0 12 $((1000 * XLM)))
 
 # The practice key is public on purpose. See client/src/google.ts.
-modulus=$(node -p 'Buffer.from(require("./client/src/practice-key.json").n, "base64url").toString("hex")')
+modulus=$(node -e 'import("./client/src/practice-key.ts").then((m) => console.log(Buffer.from(m.PRACTICE_KEY.n, "base64url").toString("hex")))')
 stellar contract invoke "${net[@]}" --id "$(node -p "($practice).keys")" -- \
     post --poster "$me" --kid "$(hex practice-everyone-has-this-key)" --modulus "$modulus"
 
@@ -69,7 +71,14 @@ cat >deployments/testnet.json <<JSON
   "passkeyVerifier": "$passkey",
   "recoveryPolicy": "$recovery",
   "limitPolicy": "$limit",
+  "code": {
+    "account": "$account_code",
+    "guardian": "$guardian_code",
+    "verifier": "$verifier_code",
+    "directory": "$directory_code"
+  },
   "google": $google,
   "practice": $practice
 }
 JSON
+node scripts/write-testnet.ts

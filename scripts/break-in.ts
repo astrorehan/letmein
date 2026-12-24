@@ -6,7 +6,9 @@
  */
 import { Keypair } from "@stellar/stellar-sdk";
 import network from "../deployments/testnet.json" with { type: "json" };
-import { FAKES, LetMeIn, Refused, Stellar, VAULT, XLM, attacksOn, explain } from "../client/src/index.ts";
+import { VAULT, attacksOn } from "../client/src/attacks.ts";
+import { FAKES } from "../client/src/fakes.ts";
+import { LetMeIn, Refused, Stellar, XLM, explain } from "../client/src/index.ts";
 
 const app = new LetMeIn(new Stellar(network.rpc, network.passphrase, Keypair.random()), network);
 const home = await app.find("google", VAULT.name);

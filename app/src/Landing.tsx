@@ -1,4 +1,4 @@
-import { FAKES } from "letmein-client/fakes";
+import { FAKES } from "letmein-stellar/fakes";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Arrow, Down, Fingerprint, GoogleMark, Mask, PhoneIcon, WalletIcon } from "./icons.tsx";
 import { type Memory, wayIn } from "./lib/device.ts";

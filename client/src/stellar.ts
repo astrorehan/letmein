@@ -4,9 +4,11 @@ import {
   BASE_FEE,
   type Keypair,
   Operation,
+  StrKey,
   type Transaction,
   TransactionBuilder,
   authorizeInvocation,
+  hash,
   rpc,
   scValToNative,
   xdr,
@@ -23,8 +25,43 @@ const PATIENCE = 20_000;
 export interface Approve {
   /** The address that has to agree. */
   as: string;
-  /** Turns the hash of the call into the signature that address needs for it. */
-  sign(payload: Uint8Array): Promise<xdr.ScVal>;
+  /**
+   * Turns the hash of the call into the signature that address needs for it. `calls` counts the call itself and the
+   * calls inside it, because an account agrees to each of them by a rule.
+   */
+  sign(payload: Uint8Array, calls?: number): Promise<xdr.ScVal>;
+}
+
+/** A call that another call makes, and that needs the same address to agree. */
+export interface Call {
+  contract: string;
+  name: string;
+  args: xdr.ScVal[];
+  inside?: Call[];
+}
+
+const contractCall = ({ contract, name, args }: Call) =>
+  new xdr.InvokeContractArgs({ contractAddress: new Address(contract).toScAddress(), functionName: name, args });
+
+/** What an address agrees to: a call, and every call inside it that needs the same address. */
+const agreement = (call: Call): xdr.SorobanAuthorizedInvocation =>
+  new xdr.SorobanAuthorizedInvocation({
+    function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(contractCall(call)),
+    subInvocations: (call.inside ?? []).map(agreement),
+  });
+
+const count = ({ inside = [] }: Call): number => inside.reduce((sum, call) => sum + count(call), 1);
+
+/**
+ * The address of a contract that `deployer` makes. It follows from the network, the deployer and the salt, so nobody has
+ * to be asked for it.
+ */
+export function contractAddress(passphrase: string, deployer: string, salt: Uint8Array): string {
+  const made = xdr.ContractIdPreimage.contractIdPreimageFromAddress(
+    new xdr.ContractIdPreimageFromAddress({ address: new Address(deployer).toScAddress(), salt }),
+  );
+  const whole = new xdr.HashIdPreimageContractId({ networkId: hash(passphrase), contractIdPreimage: made });
+  return StrKey.encodeContract(hash(xdr.HashIdPreimage.envelopeTypeContractId(whole).toXdr()));
 }
 
 /** The network refused, or would have refused. */
@@ -97,13 +134,16 @@ export class Stellar {
     });
   }
 
-  /** Sends a call. `approve` is for the one address that has to agree to it, if that isn't the payer. */
-  async send(contract: string, name: string, args: xdr.ScVal[], approve?: Approve) {
-    return this.#submit(await this.#prepare(await this.#sequence(), contract, name, args, approve));
+  /**
+   * Sends a call. `approve` is for the one address that has to agree to it, if that isn't the payer. If the contract
+   * makes other calls that need the same address, say which in `inside`: only what is written here gets signed.
+   */
+  async send(contract: string, name: string, args: xdr.ScVal[], approve?: Approve, inside?: Call[]) {
+    return this.#submit(await this.#prepare(await this.#sequence(), { contract, name, args, inside }, approve));
   }
 
-  /** Makes a contract from code that is on the network already. The result's `value` is its address. */
-  async deploy(code: Uint8Array, args: xdr.ScVal[]) {
+  /** Makes a contract from code that is on the network already, and returns its address. */
+  async deploy(code: Uint8Array, args: xdr.ScVal[]): Promise<string> {
     const from = new Address(this.payer.publicKey()).toScAddress();
     const salt = crypto.getRandomValues(new Uint8Array(32));
     const create = new xdr.CreateContractArgsV2({
@@ -121,7 +161,9 @@ export class Stellar {
     const func = xdr.HostFunction.hostFunctionTypeCreateContractV2(create);
     const operation = Operation.invokeHostFunction({ func, auth: [agreed] });
     const tx = this.#build(await this.#sequence(), operation);
-    return this.#submit({ operation, tx, simulated: await this.#simulate(tx) });
+    await this.#submit({ operation, tx, simulated: await this.#simulate(tx) });
+    // Not what the node says: an account may be about to trust this address with everything it has.
+    return contractAddress(this.passphrase, this.payer.publicKey(), salt);
   }
 
   async #submit({ operation, tx, simulated }: Prepared) {
@@ -134,6 +176,10 @@ export class Stellar {
         const done = await patiently(() =>
           this.server.pollTransaction(sent.hash, { attempts: 60, sleepStrategy: () => 1000 }),
         );
+        // It can still land for as long as it is valid, so this is no refusal.
+        if (done.status === "NOT_FOUND") {
+          throw new Error(`No answer about transaction ${sent.hash} yet. Look again before you repeat it.`);
+        }
         if (done.status !== "SUCCESS") throw new Refused(`Transaction ${sent.hash} failed`);
         return { hash: sent.hash, value: done.returnValue && scValToNative(done.returnValue) };
       }
@@ -152,24 +198,13 @@ export class Stellar {
   }
 
   /** Runs a call against the live contracts without sending it. The payer doesn't even have to exist. */
-  async read(contract: string, name: string, args: xdr.ScVal[] = [], approve?: Approve): Promise<any> {
-    const { simulated } = await this.#prepare("0", contract, name, args, approve);
+  async read(contract: string, name: string, args: xdr.ScVal[] = [], approve?: Approve, inside?: Call[]): Promise<any> {
+    const { simulated } = await this.#prepare("0", { contract, name, args, inside }, approve);
     return simulated.result && scValToNative(simulated.result.retval);
   }
 
-  async #prepare(
-    sequence: string,
-    contract: string,
-    name: string,
-    args: xdr.ScVal[],
-    approve?: Approve,
-  ): Promise<Prepared> {
-    const call = new xdr.InvokeContractArgs({
-      contractAddress: new Address(contract).toScAddress(),
-      functionName: name,
-      args,
-    });
-    const func = xdr.HostFunction.hostFunctionTypeInvokeContract(call);
+  async #prepare(sequence: string, call: Call, approve?: Approve): Promise<Prepared> {
+    const func = xdr.HostFunction.hostFunctionTypeInvokeContract(contractCall(call));
     let operation = Operation.invokeHostFunction({ func, auth: [] });
     let tx = this.#build(sequence, operation);
     // Most of what can go wrong shows up here, before anyone is asked to sign.
@@ -177,11 +212,10 @@ export class Stellar {
     if (approve) {
       // What gets signed is made here, from the call itself. The node also suggests what to sign, but it is a stranger's
       // computer: it could suggest another payee, and nobody would see that in a passkey prompt or on Google's page.
-      const itself = xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(call);
       const agreed = await authorizeInvocation({
-        invocation: new xdr.SorobanAuthorizedInvocation({ function: itself, subInvocations: [] }),
+        invocation: agreement(call),
         publicKey: approve.as,
-        signer: async (_, payload) => ({ signatureScVal: await approve.sign(payload) }),
+        signer: async (_, payload) => ({ signatureScVal: await approve.sign(payload, count(call)) }),
         validUntilLedgerSeq: simulated.latestLedger + APPROVAL_LEDGERS,
         networkPassphrase: this.passphrase,
       });

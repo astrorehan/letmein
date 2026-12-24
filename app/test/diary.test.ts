@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Happening } from "letmein-client";
+import type { Happening } from "letmein-stellar";
 import { type Diary, merge, read, write } from "../src/lib/diary.ts";
 
 const got = (ledger: number): Happening => ({

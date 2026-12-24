@@ -17,13 +17,12 @@ import {
   Stellar,
   XLM,
   base64url,
-  concat,
   fromBase64url,
   identityOf,
   passkeySignature,
   practiceLogin,
-  utf8,
 } from "../client/src/index.ts";
+import { concat, utf8 } from "../client/src/bytes.ts";
 
 /** The account code and passkey check that the kit's documentation says to use on testnet. */
 const KIT = {

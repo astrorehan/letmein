@@ -1,5 +1,6 @@
-import type { Claim, Home } from "letmein-client";
-import { base64url, fromBase64url } from "letmein-client/bytes";
+import type { Claim, Home } from "letmein-stellar";
+import type { Passkey, SignedIn } from "letmein-stellar/browser";
+import { base64url, fromBase64url } from "letmein-stellar/bytes";
 import { network } from "./network.ts";
 
 const params = new URLSearchParams(location.search);
@@ -19,21 +20,6 @@ export function phoneName(phone = PHONE): string | undefined {
   return /^\d+$/.test(phone) ? `phone ${phone}` : `${phone} phone`;
 }
 
-export interface Passkey {
-  id: string;
-  key: Uint8Array;
-  /** Only a practice key has this: the key itself, kept here because the browser has no passkeys. */
-  secret?: JsonWebKey;
-}
-
-/** This phone is in. */
-export interface Key {
-  home: Home;
-  passkey: Passkey;
-  /** The account's rule for this phone. */
-  rule: number;
-}
-
 /** This phone asked for an account and is waiting. */
 export interface Request extends Claim {
   home: Home;
@@ -41,7 +27,8 @@ export interface Request extends Claim {
 }
 
 export interface Memory {
-  key?: Key;
+  /** This phone is in. */
+  key?: SignedIn;
   request?: Request;
   /** A passkey made for an account that this phone isn't in yet. It was made with this spare key in mind. */
   unused?: { name: string; identity: Uint8Array; passkey: Passkey };

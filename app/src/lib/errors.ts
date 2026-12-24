@@ -1,7 +1,7 @@
-import { Refused, explain } from "letmein-client";
+import { Refused, explain } from "letmein-stellar";
+import { NoPasskeys } from "letmein-stellar/browser";
 import { useTask } from "../ui.tsx";
 import { network } from "./network.ts";
-import { NO_PASSKEYS } from "./webauthn.ts";
 
 /** No answer came. Every browser says it in its own words, and the SDK gives up after a while. */
 const isSilence = (error: Error) =>
@@ -14,7 +14,7 @@ export function reason(error: unknown): string {
   if (error instanceof DOMException && (error.name === "NotAllowedError" || error.name === "AbortError")) {
     return "Cancelled.";
   }
-  if (error instanceof DOMException && error.name === "NotSupportedError") return NO_PASSKEYS;
+  if (error instanceof DOMException && error.name === "NotSupportedError") return new NoPasskeys().message;
   if (error instanceof Error && isSilence(error)) return "The network didn't answer. Check the connection and try again.";
   return error instanceof Error ? error.message : "Something went wrong.";
 }

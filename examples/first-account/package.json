@@ -1,0 +1,19 @@
+{
+  "name": "letmein-example",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "start": "vite --open",
+    "check": "tsc",
+    "build": "tsc && vite build"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0",
+    "letmein-stellar": "0.1.0"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}

@@ -1,4 +1,4 @@
-import network from "../../../deployments/testnet.json" with { type: "json" };
+import { testnet as network } from "letmein-stellar/testnet";
 
 /** Where everything is on testnet: the contracts, the server to ask, the Google app and the explorer. */
 export { network };

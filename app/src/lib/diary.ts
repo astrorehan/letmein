@@ -1,4 +1,4 @@
-import type { Happening } from "letmein-client";
+import type { Happening } from "letmein-stellar";
 
 /** What this phone has seen of an account's past. The network forgets after a week, so the phone writes it down. */
 export interface Diary {
