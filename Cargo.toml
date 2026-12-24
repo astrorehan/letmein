@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["contracts/google-verifier", "contracts/google-keys", "contracts/google-guardian", "contracts/account", "contracts/story", "contracts/openzeppelin/*"]
+members = ["contracts/google-verifier", "contracts/google-keys", "contracts/google-guardian", "contracts/account", "contracts/directory", "contracts/story", "contracts/openzeppelin/*"]
 exclude = ["experiments"]
 
 [workspace.package]
@@ -18,6 +18,7 @@ google-verifier = { path = "contracts/google-verifier" }
 google-keys = { path = "contracts/google-keys" }
 google-guardian = { path = "contracts/google-guardian" }
 letmein-account = { path = "contracts/account" }
+directory = { path = "contracts/directory" }
 
 [profile.release]
 opt-level = "z"

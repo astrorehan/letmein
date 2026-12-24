@@ -8,3 +8,4 @@ test_snapshots/
 .soroban/
 *.pem
 *.wasm
+dist/

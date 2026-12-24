@@ -7,7 +7,8 @@ Lose your phone, not your money.
 LetMeIn is a Stellar account you can get back with your Google login. The contract checks Google's signature itself, so
 no server decides who gets in.
 
-**Status: the contracts work on testnet. There is no app yet, and nobody has audited this. Don't put real money in it.**
+**Try it: [astrorehan.github.io/letmein](https://astrorehan.github.io/letmein/)**, on Stellar testnet with play money.
+Nobody has audited this, so don't put real money in it.
 
 Made for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail), which closes on
 29 December 2026 at 20:00 UTC.
@@ -29,39 +30,62 @@ else.
 | [account](contracts/account) | OpenZeppelin's smart account, opened with three rules: passkey, recovery, daily limit |
 | [google-verifier](contracts/google-verifier) | Reads a Google login token and checks the signature, app, time, person and action |
 | [google-guardian](contracts/google-guardian) | The spare key. It approves a recovery only with a matching Google login |
+| [directory](contracts/directory) | Opens accounts and finds them by name, because a new phone doesn't know the old address |
 | [google-keys](contracts/google-keys) | Google's public keys. A new one works only after a public delay |
 | [openzeppelin](contracts/openzeppelin) | [OpenZeppelin's](https://github.com/OpenZeppelin/stellar-contracts/tree/main/packages/accounts) passkey check, waiting period and daily limit, unchanged |
 
 Known limits of the design:
 
 - Someone who has both your phone and your Google account wins.
-- Google replaces its signing keys, and a contract can't fetch the new ones. An admin has to post them. A dishonest admin
-  could post a fake key and, after the public delay, sign in as anyone. The daily limit and the cancel still apply.
+- Google replaces its signing keys, and a contract can't fetch the new ones. We post them, with a
+  [job](ops/letmein-keys.timer) that looks every hour. If we posted a fake one, we could sign in as anyone after the
+  public delay. The daily limit and the cancel would still hold.
 - If nobody notices a recovery during the wait, it goes through.
 - Signing in with Google on chain makes your Google account ID public. Daily use with the passkey does not.
 
-## See it work
+## Try it
 
-You need Node 22. This opens an account on testnet, loses the phone, gets the account back and stops a thief, in about
-two minutes:
+On the site, open an account and choose **Pretend this phone is lost**. A second window acts as the new phone, with its
+own memory and its own passkey. Keep both windows side by side: ask for the account in one, and say no in the other.
+
+- **A practice login** works without a Google account. It has contracts of its own, and its signing key is
+  [public](client/src/google.ts), so anyone can sign in as anyone. The path through the contracts is the same.
+- **Your Google login** is checked against Google's real keys. Using it to pay or to ask for an account puts your Google
+  account ID on a public ledger for good. Opening an account doesn't.
+- **[Break in](https://astrorehan.github.io/letmein/#/break-in)** throws forged logins at a live account.
+
+There is no server. The page talks to Stellar's public testnet node, and each browser pays its own fees from the testnet
+faucet.
+
+To run it yourself you need Node 22.18 or newer. The address has to be `http://localhost:5173`, because Google only
+sends people back to addresses we registered.
 
 ```sh
-cd client && npm ci && npm run story
+npm ci
+npm run dev
 ```
 
-The phones and the "Google" in it are keys made up for each run, because a real login would publish someone's Google
-account ID. From the run on 24 December 2026:
+## The story as transactions
+
+This opens an account, loses the phone, gets the account back and stops a thief, in about three minutes:
+
+```sh
+npm ci
+npm run story
+```
+
+The phones in it are keys made up for each run, and the logins are practice ones. From the run on 24 December 2026:
 
 | Step | Result |
 | --- | --- |
-| Pay with the phone | [paid](https://stellar.expert/explorer/testnet/tx/59a23b10717a97e6239474cc84d5cb72f5e8be8fbe32a1caec810e826fb50f19) |
-| Phone lost: pay 4 XLM with a Google login | [paid](https://stellar.expert/explorer/testnet/tx/a0ce1738c7e6f33ab046a2d14098a98b1a97bacc3ebf1ea2b51780cc29735db4) |
+| Pay with the phone | [paid](https://stellar.expert/explorer/testnet/tx/f139672577a768f7a05ee6bd40ceb1545ff9b1bff7777fa78df0b8706f895921) |
+| Phone lost: pay 4 XLM with a Google login | [paid](https://stellar.expert/explorer/testnet/tx/5715aa40bbc07bedb79fe67d15636a6a441ff9093831618f4297f5600bf77327) |
 | The same login again, someone else's login, or more than the daily limit | refused |
-| Ask for the account on a new phone | [waiting](https://stellar.expert/explorer/testnet/tx/992a10b8fe69c7d9eca41f6d378ed6354d41d05596ba06baaf8af4c8fdc8e3ad) |
+| Ask for the account on a new phone | [waiting](https://stellar.expert/explorer/testnet/tx/4d3ea59ec409bb7de111ba0b3aa04f3c43ad0b56a2ccc1bfba44a18eb6fbcef1) |
 | Take the account before the wait is over | refused |
-| After the wait | [the new phone is in](https://stellar.expert/explorer/testnet/tx/aabf8cecadf1abd0022f2a0cc926c1d65d1f79d2933c68a293044fa56251080b) |
-| Remove the old phone, then try to pay with it | [removed](https://stellar.expert/explorer/testnet/tx/468b7f36d3ae8bf0391403fa79fa926aefff64aa1c3420f73ae485b46d359ad6), refused |
-| A thief with the Google account asks for the account, and the owner cancels | [asked](https://stellar.expert/explorer/testnet/tx/12e67dccd2c0a7ebc6f8d2616f952052da5ebf7fc58cca43e10950f1e6e3bb1d), [cancelled](https://stellar.expert/explorer/testnet/tx/347a265145554ff4ac12dfca73561cef0458408b1d2e1145846408b4b3b8c28d) |
+| After the wait | [the new phone is in](https://stellar.expert/explorer/testnet/tx/b0ae6a5c6c212277e098406dbe76255c1a215b2bd4df45927daac4e89d416348) |
+| Remove the old phone, then try to pay with it | [removed](https://stellar.expert/explorer/testnet/tx/3cd88e9932bfdfebd92ea72d5e0b65486b9381638f15ae7106bbe4104a5713a7), refused |
+| A thief with the Google account asks for the account, and the owner cancels | [asked](https://stellar.expert/explorer/testnet/tx/1f40e1199b18a5717d8173567e6a7e490472b92c43ea71b0e402e01c8327013d), [cancelled](https://stellar.expert/explorer/testnet/tx/422e418eb1fcb9de07ddf113df3fd860691bdcff03c52ee10d4e39a18f256ddf) |
 | The thief, after the wait | refused |
 
 The refusals happen before a transaction is sent, so they have no link. The script checks that each one fails for the
@@ -75,6 +99,7 @@ You need Rust and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 3
 cargo test --workspace                                     # everything, without a network
 stellar contract build                                     # the files that run on Stellar
 LETMEIN_WASM=1 cargo test -p story -- --include-ignored --nocapture   # the same story on those files, with costs
+npm run build && npm run e2e                                # the site in a real browser, with two phones, on testnet
 ```
 
 | Step | Instructions | Of the limit for one transaction |
@@ -85,7 +110,7 @@ LETMEIN_WASM=1 cargo test -p story -- --include-ignored --nocapture   # the same
 | Finish the recovery | 3,196,558 | 0.8% |
 
 The token reader is compared with `serde_json` and the arithmetic with `num-bigint` on random input. To check the tests
-themselves, 47 safeguards were removed or weakened one at a time, and every time at least one test failed.
+themselves, 47 safeguards in the account, verifier, guardian and key registry were removed or weakened one at a time, and every time at least one test failed.
 
 Not tested yet: a real Google login through the whole account. So far a real one has only passed the signature check
 below.

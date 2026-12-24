@@ -87,9 +87,12 @@ impl Phone {
         Phone(SigningKey::from_slice(&[seed; 32]).unwrap())
     }
 
+    pub fn key(&self) -> [u8; 65] {
+        self.0.verifying_key().to_encoded_point(false).as_bytes().try_into().unwrap()
+    }
+
     pub fn signer(&self, w: &World) -> Signer {
-        let key = self.0.verifying_key().to_encoded_point(false);
-        Signer::External(w.webauthn.clone(), Bytes::from_slice(&w.e, key.as_bytes()))
+        Signer::External(w.webauthn.clone(), Bytes::from_array(&w.e, &self.key()))
     }
 
     pub fn sign(&self, e: &Env, digest: &[u8; 32]) -> Bytes {
@@ -132,6 +135,7 @@ pub struct World {
     pub webauthn: Address,
     pub recovery: SocialRecoveryPolicyContractClient<'static>,
     pub usdc: TokenClient<'static>,
+    pub limit_policy: Address,
     pub guardian: Address,
     pub account: AccountClient<'static>,
     pub shop: Address,
@@ -144,13 +148,17 @@ pub struct World {
 macro_rules! install {
     ($e:expr, $contract:expr, $file:literal, $args:expr $(,)?) => {
         if from_wasm() {
-            let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/wasm32v1-none/release/", $file, ".wasm");
-            let wasm = std::fs::read(path).expect("run `stellar contract build` first");
-            $e.register(wasm.as_slice(), $args)
+            $e.register(wasm($file).as_slice(), $args)
         } else {
             $e.register($contract, $args)
         }
     };
+}
+
+/// The file `stellar contract build` made for a contract.
+pub fn wasm(file: &str) -> Vec<u8> {
+    let path = format!("{}/../../target/wasm32v1-none/release/{file}.wasm", env!("CARGO_MANIFEST_DIR"));
+    std::fs::read(path).expect("run `stellar contract build` first")
 }
 
 pub fn from_wasm() -> bool {
@@ -198,9 +206,8 @@ impl World {
                 policy: recovery.address.clone(),
             },),
         );
-        let passkey = Phone::new(1).0.verifying_key().to_encoded_point(false);
         let setup = Setup {
-            passkey: Signer::External(webauthn.clone(), Bytes::from_slice(&e, passkey.as_bytes())),
+            passkey: Signer::External(webauthn.clone(), Bytes::from_array(&e, &Phone::new(1).key())),
             recovery_policy: recovery.address.clone(),
             recovery: SocialRecoveryAccountParams {
                 guardians: vec![&e, guardian.clone()],
@@ -210,7 +217,7 @@ impl World {
             },
             google: Signer::External(verifier.address.clone(), identity.into()),
             token: usdc.clone(),
-            limit_policy,
+            limit_policy: limit_policy.clone(),
             limit: SpendingLimitAccountParams { spending_limit: 5 * USDC, period_ledgers: DAY },
         };
         let account = AccountClient::new(&e, &install!(e, Account, "letmein_account", (setup,)));
@@ -225,6 +232,7 @@ impl World {
             webauthn,
             recovery,
             usdc: TokenClient::new(&e, &usdc),
+            limit_policy,
             guardian,
             account,
             shop: Address::generate(&e),

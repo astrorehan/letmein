@@ -1,0 +1,15 @@
+# Posts Google's new public keys to the testnet registry. The timer next to it runs this every hour.
+#
+#   cp ops/letmein-keys.* ~/.config/systemd/user/     (edit WorkingDirectory if the checkout is elsewhere)
+#   systemctl --user daemon-reload && systemctl --user enable --now letmein-keys.timer
+#   journalctl --user -u letmein-keys
+
+[Unit]
+Description=Post Google's public keys for LetMeIn (testnet)
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/projects/lomba/stellar-full-orbit/letmein
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/bash scripts/post-keys.sh letmein-dev

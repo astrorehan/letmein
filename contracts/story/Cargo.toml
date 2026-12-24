@@ -16,6 +16,7 @@ google-verifier = { workspace = true }
 google-keys = { workspace = true }
 google-guardian = { workspace = true }
 letmein-account = { workspace = true }
+directory = { workspace = true }
 oz-webauthn-verifier = { path = "../openzeppelin/webauthn-verifier" }
 oz-social-recovery-policy = { path = "../openzeppelin/social-recovery-policy" }
 oz-spending-limit-policy = { path = "../openzeppelin/spending-limit-policy" }
