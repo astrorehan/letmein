@@ -88,6 +88,9 @@ export function Welcome({ phone }: { phone: Phone }) {
           <li>Nobody has audited the contracts.</li>
         </ul>
       </section>
+      <footer className="foot">
+        <a href="/privacy">Privacy</a>
+      </footer>
     </>
   );
 }

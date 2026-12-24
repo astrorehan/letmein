@@ -8,5 +8,9 @@ export default defineConfig({
   plugins: [react()],
   server,
   preview: server,
-  build: { target: "es2023", chunkSizeWarningLimit: 1500 },
+  build: {
+    target: "es2023",
+    chunkSizeWarningLimit: 1500,
+    rollupOptions: { input: ["index.html", "privacy.html"].map((page) => new URL(page, import.meta.url).pathname) },
+  },
 });

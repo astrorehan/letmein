@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f2b8c2" />
+    <link rel="icon" href="/door.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <title>Privacy – LetMeIn</title>
+  </head>
+  <body>
+    <header class="top">
+      <a href="/" class="logo"><img src="/door.svg" alt="" width="28" height="28" />LetMeIn</a>
+    </header>
+    <main class="paper">
+      <h1>Privacy</h1>
+      <p>Last changed on 24 December 2026.</p>
+      <p>
+        LetMeIn runs in your browser and on Stellar's public test network. We have no server that collects your data, no
+        cookies and no analytics.
+      </p>
+
+      <h2>What we get from Google</h2>
+      <p>
+        We ask Google for one thing: a signed login token. It holds your Google account's ID number, but not your name,
+        email address or picture. Your browser receives it. What happens next depends on what you do:
+      </p>
+      <ul>
+        <li>
+          <strong>Opening an account:</strong> the token stays in your browser. Only a hash made from your ID number is
+          written to Stellar.
+        </li>
+        <li>
+          <strong>Paying with Google, or asking for an account on a new phone:</strong> the whole token, with your ID
+          number in it, is written to Stellar. Anyone can read it there, and nobody can delete it, including us.
+        </li>
+        <li>
+          <strong>Trying to break in:</strong> the token goes to a Stellar network node, which checks it. It is not
+          written to Stellar.
+        </li>
+      </ul>
+      <p>We use the token only for the action you approved. We don't sell it, and we don't use it for advertising.</p>
+
+      <h2>What is public on Stellar</h2>
+      <p>
+        Your account's name, its balance and payments, the public part of your passkeys, and the hash of your Google ID
+        number.
+      </p>
+
+      <h2>What stays in your browser</h2>
+      <p>
+        Your account's name and address, which passkey opens it, and a test key that pays network fees. Clearing this
+        site's data in your browser removes them. Your passkey is kept by your phone or your password manager.
+      </p>
+
+      <h2>Who else is involved</h2>
+      <p>
+        Your browser connects to Vercel, which hosts this site, to the Stellar Development Foundation's test network, and
+        to Google when you sign in. Like any website, they can see your IP address.
+      </p>
+
+      <h2>Stopping</h2>
+      <p>
+        You can remove LetMeIn from your Google account at
+        <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>. What is already on
+        Stellar stays there.
+      </p>
+
+      <h2>Questions</h2>
+      <p>Ask us at <a href="https://github.com/astrorehan/letmein/issues">github.com/astrorehan/letmein/issues</a>.</p>
+    </main>
+  </body>
+</html>

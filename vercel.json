@@ -4,6 +4,7 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
   "outputDirectory": "app/dist",
+  "cleanUrls": true,
   "headers": [
     {
       "source": "/(.*)",
