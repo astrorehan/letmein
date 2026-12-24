@@ -1,0 +1,28 @@
+# The second poster of Google's keys. The first is a machine of our own, see ops/letmein-keys.service.
+# It asks Google by itself, so a false key needs both machines. If the other one posted a key that Google doesn't have,
+# this fails, and GitHub sends a mail.
+name: Google's keys
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: keys
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    environment: keys
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: npm run post-keys
+        env:
+          LETMEIN_POSTER: ${{ secrets.LETMEIN_POSTER }}

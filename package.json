@@ -7,6 +7,8 @@
   "workspaces": ["client", "app"],
   "scripts": {
     "story": "node scripts/story.ts",
+    "post-keys": "node scripts/post-keys.ts",
+    "test": "node --test",
     "dev": "npm run dev -w app",
     "build": "npm run build -w app",
     "check": "tsc --noEmit && npm run check -w app",

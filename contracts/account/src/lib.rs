@@ -25,6 +25,8 @@ pub const PASSKEY_RULE: u32 = 0;
 pub const RECOVERY_RULE: u32 = 1;
 pub const DAILY_LIMIT_RULE: u32 = 2;
 
+const DAY: u32 = 17280;
+
 #[contracttype]
 #[derive(Clone, Debug, PartialEq)]
 pub struct Setup {
@@ -74,6 +76,7 @@ impl CustomAccountInterface for Account {
         signatures: AuthPayload,
         auth_contexts: Vec<Context>,
     ) -> Result<(), Self::Error> {
+        e.storage().instance().extend_ttl(60 * DAY, 90 * DAY);
         smart_account::do_check_auth(&e, &signature_payload, &signatures, &auth_contexts)
     }
 }
