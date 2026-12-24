@@ -5,7 +5,6 @@ import { defineConfig } from "vite";
 const server = { port: 5173, strictPort: true };
 
 export default defineConfig({
-  base: process.env.BASE_PATH ?? "/",
   plugins: [react()],
   server,
   preview: server,

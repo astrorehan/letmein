@@ -2,6 +2,7 @@
  * Uses the site the way a person would, in a real browser, on testnet: two phones with passkeys, practice logins.
  *
  *   npm run build && npm run e2e          needs Chromium; CHROMIUM_PATH says where, if Playwright can't find it
+ *   SITE=https://… npm run e2e            the same against a published site
  */
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
@@ -9,8 +10,8 @@ import { type Page, chromium } from "playwright-core";
 import { preview } from "vite";
 
 const SHOTS = process.env.SHOTS;
-const server = await preview({ root: new URL("..", import.meta.url).pathname });
-const SITE = server.resolvedUrls!.local[0];
+const server = process.env.SITE ? undefined : await preview({ root: new URL("..", import.meta.url).pathname });
+const SITE = process.env.SITE ?? server!.resolvedUrls!.local[0];
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 context.setDefaultTimeout(150_000);
@@ -155,5 +156,5 @@ try {
   throw error;
 } finally {
   await browser.close();
-  await server.close();
+  await server?.close();
 }

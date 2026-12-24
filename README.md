@@ -7,7 +7,7 @@ Lose your phone, not your money.
 LetMeIn is a Stellar account you can get back with your Google login. The contract checks Google's signature itself, so
 no server decides who gets in.
 
-**Try it: [astrorehan.github.io/letmein](https://astrorehan.github.io/letmein/)**, on Stellar testnet with play money.
+**Try it: [useletmein.vercel.app](https://useletmein.vercel.app/)**, on Stellar testnet with play money.
 Nobody has audited this, so don't put real money in it.
 
 Made for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail), which closes on
@@ -52,7 +52,7 @@ own memory and its own passkey. Keep both windows side by side: ask for the acco
   [public](client/src/google.ts), so anyone can sign in as anyone. The path through the contracts is the same.
 - **Your Google login** is checked against Google's real keys. Using it to pay or to ask for an account puts your Google
   account ID on a public ledger for good. Opening an account doesn't.
-- **[Break in](https://astrorehan.github.io/letmein/#/break-in)** throws forged logins at a live account.
+- **[Break in](https://useletmein.vercel.app/#/break-in)** throws forged logins at a live account.
 
 There is no server. The page talks to Stellar's public testnet node, and each browser pays its own fees from the testnet
 faucet.
