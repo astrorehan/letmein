@@ -26,7 +26,7 @@ export const STEPS: Step[] = [
   {
     phone: "old",
     text: "Be the thief, and ask from the old phone",
-    hint: "You found it, and you have the owner's Google login.",
+    hint: "You found it, and you have the owner's Google login. You can ask two minutes after the last request.",
     until: "asked",
   },
   { phone: "new", text: "Keep the thief out", hint: "This time the alarm is on the new phone.", until: "said-no" },

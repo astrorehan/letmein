@@ -94,7 +94,11 @@ Known limits of the design:
   counts only if both posted the same one, and then it works after a day. Each run also compares what was posted with
   Google's own list, and a third key, which only revokes, can stop a false one. Still, all of them are ours: whoever got
   hold of both posters without us noticing for a day could sign in as anyone. The daily limit and the cancel would still
-  hold.
+  hold. The two are not as far apart as they should be, either: our server may also push to this repository, and so
+  change what the other poster runs.
+- Either poster can keep a new key out by saying nothing. Then Google logins stop when the old keys end.
+- The app believes the Stellar node it asks. A dishonest one can't get anything signed that the app didn't write, and
+  can't give a false address for a name. But it can hide a request from the owner.
 - If both posters stop for longer than Google keeps its keys, Google logins stop too. Passkeys go on working.
 - If nobody notices a recovery during the wait, it goes through. With a real Google login the wait is at least a day.
 - The pause after a request is there for the owner too: whoever loses a second phone right after the first one waits
@@ -108,6 +112,8 @@ else. The account has to be built on OpenZeppelin's `stellar-accounts` 0.8, like
 [Smart Account Kit](https://github.com/stellar/smart-account-kit).
 
 ```ts
+import { DAY, LetMeIn, PASSKEY_RULE, Stellar, XLM, identityOf, testnet as network } from "letmein-stellar";
+
 // Your own passkey check goes in here. Everything else is LetMeIn's.
 const stellar = new Stellar(network.rpc, network.passphrase, payer);
 const letmein = new LetMeIn(stellar, { ...network, passkeyVerifier });
@@ -129,7 +135,7 @@ const { waiting } = await letmein.requests(wallet);
 if (waiting.length) await letmein.cancel(wallet, owner);
 ```
 
-- `network` is [deployments/testnet.json](deployments/testnet.json). `payer` pays the fees and has no power over the
+- `network` has the [addresses on testnet](deployments/testnet.json). `payer` pays the fees and has no power over the
   account.
 - `phone` has a `key`, the bytes your passkey check knows it by, and `sign`, which signs 32 bytes with the passkey. The
   kit's `key` is the public key with the passkey's ID behind it.
@@ -137,32 +143,25 @@ if (waiting.length) await letmein.cancel(wallet, owner);
 
 `npm run any-wallet` does all of this with a wallet that the kit made ([the code](scripts/any-wallet.ts)). From the run
 on 24 December 2026, with
-[this wallet](https://stellar.expert/explorer/testnet/contract/CA6QR7K4INRMOZROVBLBQLUANBIE47PC5BQYKL74IS3GMK2GU2XTORUD):
+[this wallet](https://stellar.expert/explorer/testnet/contract/CDNJ3YYA5MRD4LSPD5JOTE5X7SM7H2Y4T3LK2NTYK6PRCWJA2XA7K4FX):
 
 | Step | Who signs | Result |
 | --- | --- | --- |
-| The kit opens the wallet, and pays | The old phone | [opened](https://stellar.expert/explorer/testnet/tx/15929fe86f54a82ddb753ae24519199ba19f8a2ecbde361d6c5b62c976543384), [paid](https://stellar.expert/explorer/testnet/tx/6b7a2cfa0345eb9ca4d1a2b968a65f49ac25dbcb4a3473c83f2986f7f9328761) |
-| LetMeIn adds the spare key, and the kit pays as before | The old phone | [paid](https://stellar.expert/explorer/testnet/tx/8fbf382ed6119d5571a394ec7f255250d60fc7027010557c00c991a67878503d) |
-| The phone is gone: a payment, and a request for the wallet | Google | [paid](https://stellar.expert/explorer/testnet/tx/b5ff95de74706241f3e748f1ddea171289910efcaf012787bb3f355ed04cc735), [asked](https://stellar.expert/explorer/testnet/tx/ab05c437a23bc317e2eec11b133bb6be36ee3e66edca9e9370b01cbe5b46629c) |
-| After the wait | Nobody has to | [the new phone is in](https://stellar.expert/explorer/testnet/tx/85d745cd5b7fe5cc9bf526f5291acca2a03df668692b8a1b50c96730e3c22155) |
-| The kit pays on the new phone | The new phone | [paid](https://stellar.expert/explorer/testnet/tx/2eb87bfb7010263eaa7508a44ba9cc1e0650331ab0b3ebaf9902b3e3af3f641d) |
-| A thief asks for the wallet, and the owner says no | Google, then the new phone | [asked](https://stellar.expert/explorer/testnet/tx/007b03c27b2410270cbc2a45afa13f854e0978aeee4461f0c42d6d2390c694d6), [refused](https://stellar.expert/explorer/testnet/tx/16c28094e4faf606910931f9e9644ab2669237d2a3d2d34e1ff6ed6e4bc91cf7) |
+| The kit opens the wallet, and pays | The old phone | [opened](https://stellar.expert/explorer/testnet/tx/8f8396b9ac0a69ea3b954bbe9efccc7dd3c6573fd2e90815614ebe2925c3d948), [paid](https://stellar.expert/explorer/testnet/tx/b13f237209dbfff13f8d453a85c769396b5779e7a69b79155fdf42a67758ab53) |
+| LetMeIn adds the spare key, and the kit pays as before | The old phone | [paid](https://stellar.expert/explorer/testnet/tx/10aac3cb6ada78b89a1cfd6f14ecef6e14f735f196e3bf7ef4db36d51e806d61) |
+| The phone is gone: a payment, and a request for the wallet | Google | [paid](https://stellar.expert/explorer/testnet/tx/fcca53c41bbb63665699e588e224ae569c4f14a556dab2fbe0e9458c49793085), [asked](https://stellar.expert/explorer/testnet/tx/9b65e2b02bbc9e49f74156ebe2335864727de80bfde7e5cbaaa0e7e677005f12) |
+| After the wait | Nobody has to | [the new phone is in](https://stellar.expert/explorer/testnet/tx/c9c8119ffe22eec4cb44b796d24204a3e748cae4e845710ff4da53d68222fccf) |
+| The kit pays on the new phone | The new phone | [paid](https://stellar.expert/explorer/testnet/tx/cf70cf394ebe5a3295add5ff39104cb40e514cc028d4f4415ed1287a3285803a) |
+| A thief asks for the wallet, and the owner says no | Google, then the new phone | [asked](https://stellar.expert/explorer/testnet/tx/d4eeaa430f5e873be7840573437df33a34aba3b41086d9d0078237a0325e2280), [refused](https://stellar.expert/explorer/testnet/tx/6953c8760c1aa791d3124de7671c2128c7a16b5caecab4b0aeae54d2e5ede415) |
 
-Google shows your users the name of the app they sign in to. To make that yours, register a client ID with Google and
-deploy a verifier for it. It can use our copy of Google's keys:
+Google shows your users the name of the app they sign in to. To make that yours, register a client ID with Google, and
+have the package make the two contracts that belong to it: `await letmein.newRealm(clientId)`. They run the same code as
+ours, use our copy of Google's keys, and nobody has power over them.
 
-```sh
-stellar contract build
-stellar contract deploy --network testnet --source-account you \
-  --wasm target/wasm32v1-none/release/google_verifier.wasm -- \
-  --registry "$(node -p 'require("./deployments/testnet.json").google.keys')" \
-  --client_id "$(printf %s "$YOUR_CLIENT_ID" | xxd -p -c 999)"
-```
-
-Then pass `google: { ...network.google, clientId, verifier }` along with `passkeyVerifier`.
-
-The [client](client) is not on npm yet. Copy the folder: it needs only `@stellar/stellar-sdk`, and runs in a browser or
-in Node.
+The package is called `letmein-stellar`. [Its guide](client/README.md) has the whole path, from installing it to a new
+phone, and [an example](examples/first-account) of one page without a framework that runs with `npm run example`. It
+runs in a browser or in Node, needs only `@stellar/stellar-sdk`, and this site is built on it. It is not on npm yet:
+`npm pack -w client` makes the file to install.
 
 ## At scale
 
@@ -176,8 +175,8 @@ mainnet, one ledger of about five seconds has room for 324 payments with a phone
 plenty for lost phones and too little for every coffee, so every day belongs to the passkey.
 
 **It costs little per account.** Opening one was charged
-[0.085 XLM](https://stellar.expert/explorer/testnet/tx/107c109f1ff901040dc0002e1c19ae6bf11ce1cc3cfb96d7cc0851cf93c7e26c)
-on testnet. The shared contracts need about 95 XLM of rent for 90 days, however many accounts there are
+[0.086 XLM](https://stellar.expert/explorer/testnet/tx/e910905fda0b05f63578efa2e6d0236cad3cdcebfe5b71edceb9da6d2b22a90e)
+on testnet. The shared contracts need about 120 XLM of rent for 90 days, however many accounts there are
 (`npm run keep` pays it).
 
 ## Try it
@@ -206,7 +205,7 @@ npm run dev
 
 ## The story as transactions
 
-This opens an account, loses the phone, gets the account back and stops a thief, in about three minutes:
+This opens an account, loses the phone, gets the account back and stops a thief, in about four minutes:
 
 ```sh
 npm ci
@@ -217,14 +216,14 @@ The phones in it are keys made up for each run, and the logins are practice ones
 
 | Step | Result |
 | --- | --- |
-| Pay with the phone | [paid](https://stellar.expert/explorer/testnet/tx/8e5cd87a5ea5603819d126d423094f3efc4252a19b60462d684d176ca524b851) |
-| Phone lost: pay 4 XLM with a Google login | [paid](https://stellar.expert/explorer/testnet/tx/95e7b002606cf1013caaa6292efcfd90a5a65cb85f7c32fb6a440c0fbbbe46ab) |
+| Pay with the phone | [paid](https://stellar.expert/explorer/testnet/tx/fb5c4eaec48b1877625b10c947eb3032bd27e44ee010b61c5a8539f39087a979) |
+| Phone lost: pay 4 XLM with a Google login | [paid](https://stellar.expert/explorer/testnet/tx/16ee4514c1c0efed6989117613eda71151ea794127cc9862886d8ff23387b9de) |
 | The same login again, someone else's login, or more than the daily limit | refused |
-| Ask for the account on a new phone | [waiting](https://stellar.expert/explorer/testnet/tx/faa5b0d9a0f78aab2d7376f20db1926e8a1ae857d8bee5ac6fece58c4800c099) |
+| Ask for the account on a new phone | [waiting](https://stellar.expert/explorer/testnet/tx/1eaf6dafe7220fd9561a89b125682633be5d84d3ba5f0a20471d3cdd497662be) |
 | Take the account before the wait is over | refused |
-| After the wait | [the new phone is in](https://stellar.expert/explorer/testnet/tx/f341167e739a763d0c5342d77ebf66d4ec8e501a1976015329428e57f727160e), and [pays](https://stellar.expert/explorer/testnet/tx/5452b6d0034599890f6813ad24e86f1c32e1296009e31ceae2008901aa78c6bc) |
-| Remove the old phone, then try to pay with it | [removed](https://stellar.expert/explorer/testnet/tx/90afcbf984713d0fb9f6b1030a5e78b0ed4b49fe4aa41da9d8c47d8325980bdc), refused |
-| A thief with the Google account asks for the account, and the owner cancels | [asked](https://stellar.expert/explorer/testnet/tx/ccec05fa24182eda55ed7e453485c3e9bf2c47e67ff9666bf4bc68f490cc4cde), [cancelled](https://stellar.expert/explorer/testnet/tx/6d733c94d747b330c2723efbd3043aca812469c0b616c1c801d5027a4bf2bf70) |
+| After the wait | [the new phone is in](https://stellar.expert/explorer/testnet/tx/99e0b905a58af8bf527636713ed6b3b52387d0489c79589c9e63199be26abe2e), and [pays](https://stellar.expert/explorer/testnet/tx/210f95f336d4a42c2b1c5a9fe5df563938a837524745e9031d6ed5f1f2a26eda) |
+| Remove the old phone, then try to pay with it | [removed](https://stellar.expert/explorer/testnet/tx/5e525d1dfd21d68f2a9e8bee2e18b41e1f95a3ac0c58fb8930e29315d566d8fb), refused |
+| A thief with the Google account asks for the account, and the owner cancels | [asked](https://stellar.expert/explorer/testnet/tx/6273c6db90756c5a0b4dbcd0466b9c95dc7cfffa74ff8a72264b4d7b15126cfb), [cancelled](https://stellar.expert/explorer/testnet/tx/06001a006457608ef05bbe19e2a9d05a99a24e81a42f35f19cec1ccda9be8a5c) |
 | The thief, after the wait | refused |
 
 The refusals happen before a transaction is sent, so they have no link. The script checks that each one fails for the
@@ -261,16 +260,18 @@ after they were rewritten the day after.
 
 The scripts use practice logins, because Google's can't be automated. On 24 December 2026 we went through the site by
 hand with a real Google account, in Chrome with passkeys in Bitwarden: we opened an account, paid 4 XLM with the Google
-login, asked for the account as a second phone and got it after the wait.
+login, asked for the account as a second phone and got it after the wait. That was on the contracts before these. On the
+ones of 25 December, nobody has paid or come back with a real Google login yet.
 
-Not tested yet: the site on a physical phone.
+Not tested yet: the site on a physical phone, and in Safari, which may ask for a tap more when an account is opened.
 
 ## Before real money
 
 - **An audit** of the contracts and the client by somebody else.
-- **Google's keys from more than one party.** Today we post them, and you have to trust us with that.
+- **Google's keys from more than one party.** Two posters have to agree today, and both are ours.
 - **An alarm that finds you.** The site shows a request only while it is open. A wallet should send a push message too:
-  every request is an event on chain, so any service can watch for it without asking us.
+  every request is an event on chain, so any service can watch for it without asking us. Nodes remember events for
+  about a week, so an owner who looks less often can miss one.
 - **A long wait.** The site offers a minute, so that people can try it. A real account should wait for days.
 
 ## The first experiment

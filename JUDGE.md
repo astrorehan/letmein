@@ -6,7 +6,7 @@ signature itself, so no server decides who gets in. And the login has less power
 the rest only after a wait that the owner can stop.** It is live on Stellar testnet. Start with one of these three:
 
 1. **[Lose a phone](https://useletmein.xyz/#/demo)**: two phones on one page, each with its own memory and
-   passkeys. Eight steps, about four minutes, one of them waiting. No wallet, no Google account.
+   passkeys. Eight steps, about four minutes, up to two of them waiting. No wallet, no Google account.
 2. **[Break in](https://useletmein.xyz/#/break-in)**: 5,000 XLM, and seven keys that don't fit. The live contracts
    check every try, in about three seconds each.
 3. **Let a script break in from your machine.** Node 22.18 or newer, no keys, about five seconds once it is installed:
@@ -15,7 +15,7 @@ the rest only after a wait that the owner can stop.** It is live on Stellar test
 | | |
 |---|---|
 | **Site** | https://useletmein.xyz/ (testnet, no sign-up) |
-| **On chain** | [The contract that checks Google logins](https://stellar.expert/explorer/testnet/contract/CCMSYBUOHESZWNDNXFOEDTRSPI7HGKYYUPG4QXX77GW4N7BIT3IRFEY4) · [The vault](https://stellar.expert/explorer/testnet/contract/CDFASVDPRKBEPOF62WCJ3ZOZGM2Y3EBEAIABK3X6MXYWFZH73CWDGYXN) · [A wallet from Stellar's own kit, with our spare key](https://stellar.expert/explorer/testnet/contract/CA6QR7K4INRMOZROVBLBQLUANBIE47PC5BQYKL74IS3GMK2GU2XTORUD) · [Every address](deployments/testnet.json) |
+| **On chain** | [The contract that checks Google logins](https://stellar.expert/explorer/testnet/contract/CDUU64ROD5B2NNCP7SNSL2LC3ODU2IJHNAYN5MMU366ZELOWLLZIGHPX) · [The vault](https://stellar.expert/explorer/testnet/contract/CBYQJBXNTFWO6WQ64ZEPSVZJSLAGZAFV2BYKJZWXH2V5YFEY327WVAU6) · [A wallet from Stellar's own kit, with our spare key](https://stellar.expert/explorer/testnet/contract/CDNJ3YYA5MRD4LSPD5JOTE5X7SM7H2Y4T3LK2NTYK6PRCWJA2XA7K4FX) · [Every address](deployments/testnet.json) |
 | **The code that checks Google** | [token.rs](contracts/google-verifier/src/token.rs) reads the login, and [rsa.rs](contracts/google-verifier/src/rsa.rs) checks the signature: 278 lines together, comments included |
 | **For wallet makers** | [How to give your wallet a spare key](README.md#for-wallet-makers) |
 
@@ -47,7 +47,7 @@ payment with it was charged 0.054 XLM on testnet.
 | On the new phone, send 2 XLM to `cafe`, and press **Sign in as** you | A phone that never saw this account pays from it, with the login alone, up to 10 XLM a day |
 | Press **Ask for the account**, and wait a minute | The new phone's key is being cut. On the old phone an alarm appears: **Someone is asking for this account**. But that phone is gone, so nobody says no |
 | Press **Come in**, then **Lock the old phone out** | The new phone has everything. A few seconds later the old one says it was locked out |
-| Now be a thief, who found the old phone and has your Google login too. On the old phone press **Get it back**, then **Ask for the account** | This time the alarm is on the new phone |
+| Now be a thief, who found the old phone and has your Google login too. On the old phone press **Get it back**, then **Ask for the account** | The button may count down first, for up to a minute: right after a request nobody can ask again, so a thief can't keep asking. Then the alarm is on the new phone |
 | On the new phone press **No, keep them out** | The old phone is told no. This is how a thief with your Google login ends |
 | Open [Break in](https://useletmein.xyz/#/break-in) and try the keys | The key goes into the lock, and stops at the check that refused it, with the error number and a link to the contract |
 | There, with a Google account of your own: **Use my real Google login** | "That is a different Google account". See the first claim below for what that proves. Nothing is sent, so your login stays off the public record |
@@ -59,7 +59,7 @@ payment with it was charged 0.054 XLM on testnet.
 | **Working product** | The path above, then `npm run break-in` and `npm run story` from a fresh clone. [Tests run on every push](https://github.com/astrorehan/letmein/actions/workflows/tests.yml) |
 | **Innovation** | A Soroban contract that checks Google's RSA signature itself, instead of a server or a proving service, and a login that is a spare key instead of the only one. [How it compares](README.md#what-is-new), and what it costs in privacy |
 | **Market fit** | For wallets that sign with passkeys. Stellar's Smart Account Kit tells the wallets built on it to "[maintain recovery](https://github.com/stellar/smart-account-kit#readme)", and has no flow for it. LetMeIn [fits its wallets as they are](README.md#for-wallet-makers): one call adds it, and the kit goes on paying. Accounts share no data, so [they don't wait for each other](README.md#at-scale). No real user or wallet has it yet |
-| **Code quality** | 51 tests of the client and the site, 26 of the contracts, and [a test](app/e2e/story.ts) that uses the site in a real browser, with two phones, on testnet. 47 safeguards in the contracts were removed or weakened one at a time, and each time a test failed |
+| **Code quality** | 76 tests of the client and the site, 34 of the contracts, and [a test](app/e2e/story.ts) that uses the site in a real browser, with two phones, on testnet. [Safeguards](README.md#tests) in the contracts were removed or weakened one at a time, 88 times in all, and each time a test failed |
 
 ## Check the claims
 
@@ -67,14 +67,15 @@ payment with it was charged 0.054 XLM on testnet.
 |---|---|
 | **The contract accepts Google's real signature** | On [Break in](https://useletmein.xyz/#/break-in), **Use my real Google login** is refused with [error 10](contracts/google-verifier/src/lib.rs): a different person. That is the last of its checks. So Google's signature, the app, the time and the action were all right |
 | **It accepts nothing else** | [257 of 257](contracts/google-verifier/src/test.rs) of the public Wycheproof test signatures get the right answer, and every forgery on **Break in** is refused |
-| **The login alone can't empty the account** | It [pays 4 XLM](https://stellar.expert/explorer/testnet/tx/95e7b002606cf1013caaa6292efcfd90a5a65cb85f7c32fb6a440c0fbbbe46ab). Two more would be over the daily limit of 5, and are refused |
-| **A new phone gets in, but only after the wait** | It [asks](https://stellar.expert/explorer/testnet/tx/faa5b0d9a0f78aab2d7376f20db1926e8a1ae857d8bee5ac6fece58c4800c099), is refused before the time, and [is in](https://stellar.expert/explorer/testnet/tx/f341167e739a763d0c5342d77ebf66d4ec8e501a1976015329428e57f727160e) after it |
-| **The owner can stop a thief** | The thief [asks](https://stellar.expert/explorer/testnet/tx/ccec05fa24182eda55ed7e453485c3e9bf2c47e67ff9666bf4bc68f490cc4cde), the owner's phone [says no](https://stellar.expert/explorer/testnet/tx/6d733c94d747b330c2723efbd3043aca812469c0b616c1c801d5027a4bf2bf70), and after the wait the thief is still refused |
-| **It fits a wallet we didn't make** | Stellar's Smart Account Kit [opened it](https://stellar.expert/explorer/testnet/tx/15929fe86f54a82ddb753ae24519199ba19f8a2ecbde361d6c5b62c976543384). It got our spare key, lost its phone, [came back](https://stellar.expert/explorer/testnet/tx/85d745cd5b7fe5cc9bf526f5291acca2a03df668692b8a1b50c96730e3c22155), and the kit [pays on the new phone](https://stellar.expert/explorer/testnet/tx/2eb87bfb7010263eaa7508a44ba9cc1e0650331ab0b3ebaf9902b3e3af3f641d) |
+| **The login alone can't empty the account** | It [pays 4 XLM](https://stellar.expert/explorer/testnet/tx/16ee4514c1c0efed6989117613eda71151ea794127cc9862886d8ff23387b9de). Two more would be over the daily limit of 5, and are refused |
+| **A new phone gets in, but only after the wait** | It [asks](https://stellar.expert/explorer/testnet/tx/1eaf6dafe7220fd9561a89b125682633be5d84d3ba5f0a20471d3cdd497662be), is refused before the time, and [is in](https://stellar.expert/explorer/testnet/tx/99e0b905a58af8bf527636713ed6b3b52387d0489c79589c9e63199be26abe2e) after it |
+| **The owner can stop a thief** | The thief [asks](https://stellar.expert/explorer/testnet/tx/6273c6db90756c5a0b4dbcd0466b9c95dc7cfffa74ff8a72264b4d7b15126cfb), the owner's phone [says no](https://stellar.expert/explorer/testnet/tx/06001a006457608ef05bbe19e2a9d05a99a24e81a42f35f19cec1ccda9be8a5c), and after the wait the thief is still refused |
+| **It fits a wallet we didn't make** | Stellar's Smart Account Kit [opened it](https://stellar.expert/explorer/testnet/tx/8f8396b9ac0a69ea3b954bbe9efccc7dd3c6573fd2e90815614ebe2925c3d948). It got our spare key, lost its phone, [came back](https://stellar.expert/explorer/testnet/tx/c9c8119ffe22eec4cb44b796d24204a3e748cae4e845710ff4da53d68222fccf), and the kit [pays on the new phone](https://stellar.expert/explorer/testnet/tx/cf70cf394ebe5a3295add5ff39104cb40e514cc028d4f4415ed1287a3285803a) |
 | **No server of ours is in between** | [vercel.json](vercel.json) lists the only addresses the page may ask: Stellar's testnet node, its faucet, and Google's list of keys |
 
-The phones and logins in these transactions are made up by the scripts below. A real Google login was tried by hand: it
-[worked](README.md#tests), and it isn't linked here because it shows its owner's Google account ID.
+The phones and logins in these transactions are made up by the scripts below. A real Google login was tried by hand on
+the contracts before these: it [worked](README.md#tests), and it isn't linked here because it shows its owner's Google
+account ID.
 
 ## What the contracts refuse
 
@@ -100,11 +101,11 @@ The first four need Node 22.18 or newer, and no key or wallet: they make the tes
 | Command | Takes | Ends with |
 |---|---|---|
 | `npm run break-in` | 5 s | `6 of 6 refused by the live contracts. Nothing was sent.` |
-| `npm run story` | About 3 min | `Left in the account: 16 XLM, and 1 phone can use it` |
+| `npm run story` | About 4 min | `Left in the account: 16 XLM, and 1 phone can use it` |
 | `npm run any-wallet` | About 3 min | `2 phones can use the wallet: the new one, and the old one until Ada removes it.` |
-| `npm test` | 15 s | 51 tests passed |
-| `npm run build && npm run e2e` | About 7 min, after `npx playwright-core install chromium` | `The whole story works.` |
-| `cargo test --workspace` | A few minutes to build, then 1 | 23 tests passed. The other 3 need the [compiled contracts](README.md#tests) |
+| `npm test` | 20 s | 76 tests passed |
+| `npm run build && npm run e2e` | About 8 min, after `npx playwright-core install chromium` | `The whole story works.` |
+| `cargo test --workspace` | A few minutes to build, then 1 | 30 tests passed. The other 4 need the [compiled contracts](README.md#tests) |
 
 ## Built during the hackathon
 
@@ -116,11 +117,14 @@ come from [OpenZeppelin](contracts/openzeppelin), unchanged.
 ## What is not done
 
 - **Mainnet and an audit.**
-- **Real users.** No wallet has added it yet, and the [client](client) is not on npm.
+- **Real users.** No wallet has added it yet, and [the package](client/README.md) is not on npm.
 - **An alarm that finds you.** The site shows a request only while it is open. Every request is an event on chain, so a
   wallet can send its user a message without asking us.
-- **Google's keys from more than one party.** Google replaces them every few weeks, and a contract can't fetch them. We
-  post them, and a new one works only after a public delay. Until others post them too, you have to trust us with that.
+- **Google's keys from more than one party.** Google replaces them every few weeks, and a contract can't fetch them. A
+  new one counts only when two posters agree, and works a day later. Both posters are
+  [ours](README.md#how-it-works), so you have to trust us with that.
+- **A real Google login on these contracts.** They replaced the first ones on 25 December. On those we did the whole path
+  with one, by hand.
 - **A physical phone.** The site was tested in desktop browsers, at the sizes of phones.
 
 ## If something doesn't work
