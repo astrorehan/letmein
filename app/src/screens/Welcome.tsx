@@ -1,9 +1,7 @@
 import { useState } from "react";
 import type { Phone } from "../App.tsx";
 import { Door, type DoorState } from "../Door.tsx";
-import { app } from "../lib/chain.ts";
-import { usePasskey } from "../lib/webauthn.ts";
-import { Problem, useTask } from "../ui.tsx";
+import { PasskeyLink } from "../PasskeyLink.tsx";
 
 const WAYS_IN: [DoorState, string, string][] = [
   ["open", "Your phone", "A passkey opens the door. You use it every day."],
@@ -12,22 +10,8 @@ const WAYS_IN: [DoorState, string, string][] = [
 ];
 
 export function Welcome({ phone }: { phone: Phone }) {
-  const { step, error, run } = useTask();
   const [state, setState] = useState<DoorState>("shut");
   const { key, request } = phone.memory;
-
-  const signIn = () =>
-    run("Looking for your account", async () => {
-      const proof = await usePasskey();
-      const home = await app.find(proof.name);
-      for (const rule of home ? await app.phones(home) : []) {
-        if (!(await proof.madeBy(rule.key))) continue;
-        phone.save({ key: { home: home!, passkey: { id: proof.id, key: rule.key }, rule: rule.id } });
-        location.hash = "#/home";
-        return;
-      }
-      throw new Error("That passkey does not open an account here.");
-    });
 
   return (
     <>
@@ -53,12 +37,7 @@ export function Welcome({ phone }: { phone: Phone }) {
               I lost my phone
             </a>
           </div>
-          {!key && (
-            <button type="button" className="link" onClick={signIn} disabled={!!step}>
-              {step ?? "I have a passkey here"}
-            </button>
-          )}
-          {error && <Problem>{error}</Problem>}
+          {!key && <PasskeyLink phone={phone} />}
           <p className="hint">Stellar testnet. The money is play money.</p>
         </div>
         <Door state={state} />

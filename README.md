@@ -112,8 +112,11 @@ npm run build && npm run e2e                                # the site in a real
 The token reader is compared with `serde_json` and the arithmetic with `num-bigint` on random input. To check the tests
 themselves, 47 safeguards in the account, verifier, guardian and key registry were removed or weakened one at a time, and every time at least one test failed.
 
-Not tested yet: a real Google login through the whole account. So far a real one has only passed the signature check
-below.
+The scripts use practice logins, because Google's can't be automated. On 24 December 2026 we went through the site by
+hand with a real Google account, in Chrome with passkeys in Bitwarden: we opened an account, paid 4 XLM with the Google
+login, asked for the account as a second phone and got it after the wait.
+
+Not tested yet: the site on a physical phone.
 
 ## The first experiment
 

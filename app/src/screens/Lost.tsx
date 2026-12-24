@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import type { Phone } from "../App.tsx";
 import { Door } from "../Door.tsx";
 import { useGoogle } from "../GoogleSheet.tsx";
+import { PasskeyLink } from "../PasskeyLink.tsx";
 import { PayForm } from "../PayForm.tsx";
 import { app, inXlm, stellar } from "../lib/chain.ts";
 import type { Request } from "../lib/device.ts";
@@ -58,6 +59,9 @@ export function Lost({ phone, name: known }: { phone: Phone; name?: string }) {
   );
 }
 
+/** What the button says while the password manager asks where to save the passkey. */
+const SAVING = "Making a passkey";
+
 function Found({ phone, home }: { phone: Phone; home: Home }) {
   const askGoogle = useGoogle();
   const { step, error, run } = useTask();
@@ -65,7 +69,7 @@ function Found({ phone, home }: { phone: Phone; home: Home }) {
   const refuse = () => setRefusals((n) => n + 1);
 
   const getBack = () =>
-    run("Making a passkey", async (say) => {
+    run(SAVING, async (say) => {
       const passkey = await phone.passkeyFor(home.name);
       say("Waiting for Google");
       const what = `Give ${home.name} to this phone after ${inWords(home.wait)}`;
@@ -89,7 +93,9 @@ function Found({ phone, home }: { phone: Phone; home: Home }) {
         <Action type="button" onClick={getBack} step={step}>
           Ask for the account
         </Action>
+        {step === SAVING && <p className="hint">Save it as a new one. Don't replace the old one.</p>}
         {error && <Problem>{error}</Problem>}
+        {!step && <PasskeyLink phone={phone} />}
         <Meanwhile home={home} onRefused={refuse} />
       </div>
       <Door state="chain" plate={home.name} refusals={refusals} />

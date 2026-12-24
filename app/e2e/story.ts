@@ -125,6 +125,17 @@ try {
   await click(fresh, "I have a passkey here");
   await says(fresh, "Pay someone");
 
+  step("does the same from the page for lost phones");
+  await fresh.evaluate((name) => {
+    localStorage.removeItem("letmein/phone/2");
+    location.hash = `#/lost/${name}`;
+  }, name);
+  await fresh.reload();
+  await says(fresh, `Get ${name} back`);
+  await shot(fresh, "lost-with-passkey");
+  await click(fresh, "I have a passkey here");
+  await says(fresh, "Pay someone");
+
   step("fails to break in");
   const thief = await phone(`${SITE}#/break-in`);
   await says(thief, "Take them.");
