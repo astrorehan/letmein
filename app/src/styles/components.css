@@ -1,0 +1,769 @@
+/* Everything you press is a pill. It answers on the way down. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  min-height: 3.375rem;
+  padding: 0.6rem 1.6rem;
+  border: 1.5px solid transparent;
+  border-radius: var(--pill);
+  background: var(--wine-700);
+  color: #fff;
+  font-size: 1.06rem;
+  font-weight: 620;
+  line-height: 1.15;
+  letter-spacing: -0.012em;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    scale 0.14s var(--settle),
+    background-color 0.16s,
+    border-color 0.16s;
+}
+.button:hover {
+  background: var(--wine-600);
+}
+.button:active {
+  scale: 0.965;
+}
+.button .icon {
+  margin-left: -0.25rem;
+}
+.button.quiet {
+  background: var(--plate);
+  color: var(--ink);
+  border-color: var(--line-2);
+}
+.button.quiet:hover {
+  border-color: var(--ink);
+}
+.button.danger {
+  background: var(--no);
+}
+.button.danger:hover {
+  background: #a81227;
+}
+.button.light {
+  background: #fff;
+  color: var(--ink);
+}
+.button.light:hover {
+  background: var(--rose-100);
+}
+.button.clear {
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+  border-color: rgb(255 255 255 / 0.22);
+}
+.button.clear:hover {
+  background: rgb(255 255 255 / 0.2);
+}
+/* Google's rules for its button: white, a grey line, its own colours in the G. */
+.button.google {
+  background: #fff;
+  color: #1f1f1f;
+  border: 1px solid #747775;
+}
+.button.google:hover {
+  background: #f7f8f8;
+}
+.lacquer .button.google {
+  border-color: #fff;
+}
+.button.small {
+  min-height: 2.6rem;
+  padding: 0.35rem 1.1rem;
+  font-size: 0.97rem;
+  gap: 0.45rem;
+}
+.button.wide {
+  width: 100%;
+}
+.button:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.button:has(.working) {
+  opacity: 1;
+}
+.button[data-done] {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.working {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.working::before {
+  content: "";
+  width: 1.05em;
+  height: 1.05em;
+  border-radius: 50%;
+  border: 2.5px solid currentColor;
+  border-right-color: transparent;
+  animation: turn 0.8s linear infinite;
+}
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.round {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--ink);
+  transition:
+    background-color 0.16s,
+    scale 0.14s var(--settle);
+}
+.round:hover {
+  background: rgb(28 10 16 / 0.1);
+}
+.round:active {
+  scale: 0.94;
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  letter-spacing: -0.008em;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 32%, transparent);
+  text-underline-offset: 0.28em;
+  cursor: pointer;
+}
+.link:hover {
+  text-decoration-color: currentColor;
+}
+.link:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  align-items: center;
+}
+
+/* Fields */
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  min-width: 0;
+}
+.field-label,
+.segments legend {
+  justify-self: start;
+  padding: 0;
+  font-size: 0.97rem;
+  font-weight: 620;
+  letter-spacing: -0.008em;
+}
+.input {
+  cursor: text;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.75rem;
+  padding: 0 1.4rem;
+  border-radius: var(--pill);
+  background: var(--plate);
+  box-shadow: inset 0 0 0 1.5px var(--line-2);
+  transition: box-shadow 0.16s;
+}
+.input:hover {
+  box-shadow: inset 0 0 0 1.5px rgb(28 10 16 / 0.38);
+}
+.input:focus-within {
+  box-shadow:
+    inset 0 0 0 2px var(--ink),
+    0 0 0 4px rgb(237 180 87 / 0.45);
+}
+.input > .icon {
+  color: var(--ink-3);
+}
+.input input {
+  flex: 1;
+  min-width: 0;
+  min-height: 3.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  outline: none;
+}
+.input input::placeholder {
+  color: #b3a1a8;
+  font-weight: 500;
+}
+.unit {
+  color: var(--ink-3);
+  font-weight: 600;
+}
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.4rem;
+  font-size: 0.93rem;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+.status[data-tone="ok"] {
+  color: var(--ok);
+  font-weight: 600;
+}
+.status[data-tone="no"] {
+  color: var(--no);
+  font-weight: 600;
+}
+
+/* A few choices in one pill. The chosen one is lifted out of it. */
+.segments {
+  min-width: 0;
+}
+.segments legend {
+  margin-bottom: 0.5rem;
+}
+.segments-row {
+  display: flex;
+  padding: 0.3rem;
+  border-radius: var(--pill);
+  background: rgb(28 10 16 / 0.07);
+}
+.segments label {
+  position: relative;
+  flex: 1 1 auto;
+  cursor: pointer;
+}
+.segments input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.segments span {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border-radius: var(--pill);
+  font-weight: 600;
+  font-size: 0.98rem;
+  white-space: nowrap;
+  color: var(--ink-2);
+  transition:
+    background-color 0.18s,
+    color 0.18s;
+}
+.segments label:hover span {
+  color: var(--ink);
+}
+.segments input:checked + span {
+  background: var(--plate);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(28 10 16 / 0.12), 0 4px 12px -6px rgb(28 10 16 / 0.3);
+}
+.segments input:focus-visible + span {
+  outline: 3px solid var(--brass);
+}
+
+/*
+ * A plate with a dent in its upper edge, and a round cap that sits in the dent. The lock has the same caps. The dent
+ * keeps the same distance from the cap all the way round. It starts where the plate's corner ends, so both its shoulders
+ * are equally high. All sizes here are in rem: cap and dent have to grow and shrink together.
+ */
+.tray {
+  --cap: 3.5rem;
+  --dent: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 92 36'%3E%3Cpath d='M0 0H1.59A12 12 0 0 1 13.18 8.87 34 34 0 0 0 78.82 8.87 12 12 0 0 1 90.41 0H92V36H0z'/%3E%3C/svg%3E");
+  --dent-width: 5.75rem;
+  --full: linear-gradient(#000, #000);
+  /* The corner, the dent, and the rest of the upper edge. They overlap by a pixel, so no seam shows. */
+  --upper-edge:
+    var(--full) 0 0 / calc(var(--r-tray) + 1px) var(--r-tray) no-repeat,
+    var(--dent) var(--r-tray) 0 / var(--dent-width) var(--r-tray) no-repeat,
+    var(--full) calc(var(--r-tray) + var(--dent-width) - 1px) 0 / 100% var(--r-tray) no-repeat;
+  --plate-colour: var(--plate);
+  position: relative;
+  margin-top: calc(var(--cap) / 2);
+  filter: drop-shadow(0 1px 1px rgb(28 10 16 / 0.05)) drop-shadow(0 18px 26px rgb(28 10 16 / 0.07));
+}
+.tray-cap {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--cap) / -2);
+  left: calc(var(--r-tray) + (var(--dent-width) - var(--cap)) / 2);
+  display: grid;
+  place-items: center;
+  width: var(--cap);
+  height: var(--cap);
+  border-radius: 50%;
+  background: var(--plate-colour);
+  color: var(--ink);
+}
+.tray-body {
+  --side: clamp(1.15rem, 3vw, 1.75rem);
+  display: grid;
+  gap: 1.1rem;
+  padding: 1.15rem var(--side) var(--side);
+  border-radius: var(--r-tray);
+  background: var(--plate-colour);
+  mask:
+    var(--upper-edge),
+    var(--full) 0 100% / 100% calc(100% - var(--r-tray) + 1px) no-repeat;
+}
+.tray-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  min-height: 2.6rem;
+  padding-left: calc(var(--r-tray) + var(--dent-width) - var(--side));
+}
+.tray-head h2 {
+  font-size: 1.35rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.tray-lacquer {
+  color: #fff;
+}
+.tray-lacquer .tray-body {
+  background: var(--lacquer);
+}
+.tray-lacquer .tray-cap {
+  color: var(--wine-700);
+}
+.tray-alarm {
+  --plate-colour: var(--no);
+  color: #fff;
+}
+.tray-alarm .tray-cap {
+  color: #fff;
+}
+/* The lower edge is cut like a key. The corners stay as they are, only what is between them stretches. */
+.tray-cut {
+  --edge: 34px;
+}
+.tray-cut .tray-body {
+  padding-bottom: calc(var(--edge) + 1.4rem);
+  mask:
+    var(--upper-edge),
+    var(--full) 0 calc(var(--r-tray) - 1px) / 100% calc(100% - var(--r-tray) - var(--edge) + 2px) no-repeat,
+    var(--full) 0 100% / 41px var(--edge) no-repeat,
+    var(--full) 100% 100% / 41px var(--edge) no-repeat,
+    var(--cut) 50% 100% / calc(100% - 80px) var(--edge) no-repeat;
+}
+
+/* One line in a tray: what it is, what it says, and what it is worth. */
+/* A row's pill reaches past the words on both sides, so the words line up with everything else. */
+.rows {
+  display: grid;
+  gap: 0.25rem;
+  margin-inline: -0.6rem -1rem;
+}
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.2rem 0.95rem;
+  align-items: center;
+  min-height: 3.75rem;
+  padding: 0.5rem 1rem 0.5rem 0.6rem;
+  border-radius: var(--pill);
+  text-decoration: none;
+  transition: background-color 0.16s;
+}
+a.row:hover {
+  background: var(--tint);
+}
+.row-none {
+  padding: 0.5rem 0.6rem;
+  color: var(--ink-3);
+}
+.disc {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--ink);
+}
+.disc[data-tone="ok"] {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.disc[data-tone="no"] {
+  background: var(--no-soft);
+  color: var(--no);
+}
+.disc[data-tone="wine"] {
+  background: var(--rose-100);
+  color: var(--wine-700);
+}
+.disc[data-tone="brass"] {
+  background: var(--brass-soft);
+  color: var(--brass-ink);
+}
+.row-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.3;
+}
+.row-text strong {
+  font-weight: 620;
+  letter-spacing: -0.012em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.row-text small {
+  font-size: 0.9rem;
+  color: var(--ink-3);
+}
+.row-text:has(.skeleton) {
+  gap: 0.35rem;
+  line-height: 1.05;
+}
+.row-end {
+  font-weight: 640;
+  text-align: right;
+  white-space: nowrap;
+}
+.row-end[data-tone="ok"] {
+  color: var(--ok);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.75rem;
+  padding: 0 0.75rem;
+  border-radius: var(--pill);
+  background: var(--tint);
+  font-size: 0.88rem;
+  font-weight: 620;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+}
+.chip[data-tone="ok"] {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.chip[data-tone="no"] {
+  background: var(--no-soft);
+  color: var(--no);
+}
+.chip[data-tone="brass"] {
+  background: var(--brass-soft);
+  color: var(--brass-ink);
+}
+.lacquer .chip,
+.tray-lacquer .chip,
+.tray-alarm .chip {
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+}
+
+button.chip {
+  min-height: 2.4rem;
+  padding: 0 1rem;
+  border: 0;
+  font-size: 0.95rem;
+  transition: background-color 0.16s;
+}
+button.chip:hover {
+  background: rgb(28 10 16 / 0.1);
+}
+.tray-lacquer button.chip:hover {
+  background: rgb(255 255 255 / 0.26);
+}
+
+/* Messages */
+.problem {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  padding: 0.85rem 1.2rem;
+  border-radius: 1.6rem;
+  background: var(--no-soft);
+  color: #a31026;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.receipt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.7rem;
+  align-items: center;
+  padding: 0.45rem 1.2rem;
+  border-radius: 1.6rem;
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-weight: 620;
+}
+.receipt .link {
+  margin-left: auto;
+  color: var(--ink);
+}
+.banner {
+  padding: 0.7rem var(--gutter);
+  background: var(--ink);
+  color: #fff;
+  font-weight: 550;
+  text-align: center;
+}
+.banner.no {
+  background: var(--no);
+}
+
+/* Something to know, lying on top of the page until it is read. */
+.notice {
+  position: fixed;
+  z-index: 50;
+  inset: auto var(--gutter) max(1rem, env(safe-area-inset-bottom));
+  width: fit-content;
+  max-width: 40rem;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.7rem 0.8rem 0.7rem 1.4rem;
+  border-radius: 2.1rem;
+  background: var(--plate);
+  box-shadow: 0 14px 36px -10px rgb(28 10 16 / 0.5);
+  font-size: 0.97rem;
+  line-height: 1.4;
+  animation: rise 0.34s var(--settle);
+}
+
+.note {
+  display: flex;
+  gap: 0.6rem;
+  font-size: 0.93rem;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+
+/* A dialog. From the bottom on a phone, in the middle on a wide screen. */
+.sheet {
+  width: min(29rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 40px;
+  background: var(--ground);
+  color: var(--ink);
+  box-shadow: 0 40px 90px -30px rgb(28 10 16 / 0.6);
+  overflow: auto;
+  scrollbar-width: none;
+}
+.sheet[open] {
+  animation: rise 0.34s var(--settle);
+}
+.sheet::backdrop {
+  background: rgb(43 4 16 / 0.62);
+  animation: dim 0.24s ease-out;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.975);
+  }
+}
+@keyframes dim {
+  from {
+    opacity: 0;
+  }
+}
+.sheet-body {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.75rem;
+}
+.sheet-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.sheet-top h2 {
+  font-size: 1.65rem;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+.sheet-top .round {
+  margin: -0.35rem -0.5rem 0 0;
+}
+@media (max-width: 640px) {
+  .sheet {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    border-radius: 36px 36px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .sheet[open] {
+    animation: from-below 0.4s var(--settle);
+  }
+  @keyframes from-below {
+    from {
+      transform: translateY(100%);
+    }
+  }
+}
+
+/* Header. On lacquer it is part of the picture, elsewhere it lies on the pale ground. */
+.top {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: var(--page);
+  height: var(--top);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.top.on-lacquer {
+  color: #fff;
+}
+.logo {
+  display: block;
+  padding-block: 0.5rem;
+  margin-right: auto;
+  color: inherit;
+}
+.wordmark-pin {
+  fill: var(--wine-500);
+}
+.lacquer .wordmark-pin,
+.on-lacquer .wordmark-pin {
+  fill: var(--brass);
+}
+.top nav {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.3rem;
+  border-radius: var(--pill);
+  background: var(--tint);
+}
+.top.on-lacquer nav {
+  background: rgb(255 255 255 / 0.12);
+}
+.top nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.5rem;
+  padding: 0 1.05rem;
+  border-radius: var(--pill);
+  font-weight: 600;
+  letter-spacing: -0.008em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.16s;
+}
+.top nav a:hover {
+  background: rgb(28 10 16 / 0.07);
+}
+.top.on-lacquer nav a:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+.top nav a[aria-current="page"] {
+  background: var(--plate);
+  color: var(--ink);
+}
+.top nav a:has(> .icon:only-child) {
+  width: 2.5rem;
+  padding: 0;
+  justify-content: center;
+}
+.top .button {
+  min-height: 3.1rem;
+}
+.top .me span {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 760px) {
+  .top {
+    gap: 0.5rem;
+  }
+  .wide-only {
+    display: none !important;
+  }
+  .top .button {
+    min-height: 2.75rem;
+  }
+  /* The account's name fills a phone's header, so its key stands for it. */
+  .top .me {
+    position: relative;
+    width: 3.1rem;
+    min-height: 3.1rem;
+    padding: 0;
+  }
+  .top .me .icon {
+    margin: 0;
+  }
+  .top .me span {
+    position: absolute;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+/* The narrowest phones have no room for it. It is at the bottom of the page too. */
+@media (max-width: 359px) {
+  .top nav a:has(> .icon:only-child) {
+    display: none;
+  }
+}
+
+/* Inside the story, a page is a phone's screen. */
+.top-phone {
+  height: 3.75rem;
+  padding-inline: 1.1rem;
+}
+
+.skeleton {
+  display: inline-block;
+  min-width: 4ch;
+  border-radius: var(--pill);
+  background: rgb(28 10 16 / 0.09);
+  color: transparent !important;
+  animation: wait 1.4s ease-in-out infinite;
+}
+@keyframes wait {
+  50% {
+    opacity: 0.45;
+  }
+}

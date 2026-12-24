@@ -1,20 +1,55 @@
-import { type Phone, base64url, concat, passkeySignature, utf8 } from "letmein-client";
-import { PHONE, type Passkey } from "./device.ts";
+import {
+  type Phone,
+  base64url,
+  concat,
+  fromBase64url,
+  fromDer,
+  passkeySignature,
+  softwarePhone,
+  utf8,
+} from "letmein-client";
+import { type Passkey, phoneName } from "./device.ts";
 
 const ES256 = -7;
+export const NO_PASSKEYS = "This browser has no passkeys.";
 
 const bytesOf = (b: ArrayBuffer) => new Uint8Array(b);
 const random = (n: number) => crypto.getRandomValues(new Uint8Array(n));
 
-/** Makes a passkey on this phone. It remembers the account's name, so the phone can find the account by itself. */
-export async function createPasskey(name: string): Promise<Passkey> {
-  const label = PHONE === 1 ? name : `${name}, phone ${PHONE}`;
+/** Half of a spare key's hash. A passkey's user ID holds 64 bytes, and this is plenty to tell two people apart. */
+const mark = (identity: Uint8Array) => base64url(identity.subarray(0, 16));
+
+/**
+ * Whether the browser can make a passkey by itself, or with a phone nearby. If not, a password manager may still do it,
+ * so nobody should be kept from trying.
+ */
+export async function hasPasskeys(): Promise<boolean> {
+  if (!globalThis.PublicKeyCredential) return false;
+  const can = await PublicKeyCredential.getClientCapabilities?.();
+  if (!can) return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+  return !!(can.passkeyPlatformAuthenticator || can.hybridTransport);
+}
+
+/** A key for trying LetMeIn in a browser without passkeys. It stays in this browser and signs without asking anyone. */
+export async function practiceKey(): Promise<Passkey> {
+  const { key, secret } = await softwarePhone();
+  return { id: base64url(random(16)), key, secret };
+}
+
+/**
+ * Makes a passkey on this phone. It remembers the account's name, so the phone can find the account by itself, and its
+ * spare key: somebody else could open an account with that name and with this passkey, but with their own Google login.
+ */
+export async function createPasskey(name: string, identity: Uint8Array): Promise<Passkey> {
+  if (!globalThis.PublicKeyCredential) throw new Error(NO_PASSKEYS);
+  const phone = phoneName();
+  const label = phone ? `${name}, ${phone}` : name;
   const made = (await navigator.credentials.create({
     publicKey: {
       challenge: random(32),
       rp: { name: "LetMeIn" },
       // A second passkey with the same ID would replace the first, so every one gets its own.
-      user: { id: utf8(`${name}/${random(4).join("")}`), name: label, displayName: label },
+      user: { id: utf8(`${name}/${random(4).join("")}/${mark(identity)}`), name: label, displayName: label },
       pubKeyCredParams: [{ type: "public-key", alg: ES256 }],
       authenticatorSelection: { residentKey: "required", userVerification: "required" },
     },
@@ -30,7 +65,7 @@ async function assert(challenge: Uint8Array, id?: string) {
     publicKey: {
       challenge: challenge as BufferSource,
       userVerification: "required",
-      allowCredentials: id ? [{ type: "public-key", id: decode(id) }] : [],
+      allowCredentials: id ? [{ type: "public-key", id: fromBase64url(id) as BufferSource }] : [],
     },
   })) as PublicKeyCredential;
   const response = credential.response as AuthenticatorAssertionResponse;
@@ -43,62 +78,27 @@ async function assert(challenge: Uint8Array, id?: string) {
   };
 }
 
-const decode = (id: string) =>
-  Uint8Array.from(atob(id.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
-
-export const phoneWith = (passkey: Passkey): Phone => ({
-  key: passkey.key,
-  sign: async (digest) => passkeySignature(await assert(digest, passkey.id)),
+export const phoneWith = ({ id, key, secret }: Passkey): Phone => ({
+  key,
+  sign: async (digest) =>
+    secret ? (await softwarePhone(secret)).sign(digest) : passkeySignature(await assert(digest, id)),
 });
 
-/** Lets someone pick a passkey they already have. Returns the account's name and a way to recognise the key. */
+/** Lets someone pick a passkey they already have. Returns the account's name, and ways to recognise the account. */
 export async function usePasskey() {
   const proof = await assert(random(32));
   const signed = concat(
     proof.authenticatorData,
     bytesOf(await crypto.subtle.digest("SHA-256", proof.clientDataJSON as BufferSource)),
   );
-  const raw = rawFromDer(proof.signature);
+  const signature = fromDer(proof.signature) as BufferSource;
   const madeBy = async (key: Uint8Array) => {
     const curve = { name: "ECDSA", namedCurve: "P-256" };
     const imported = await crypto.subtle.importKey("raw", key as BufferSource, curve, false, ["verify"]);
-    return crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, imported, raw, signed as BufferSource);
+    return crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, imported, signature, signed as BufferSource);
   };
-  return { id: proof.id, name: proof.user.split("/")[0], madeBy };
-}
-
-/** WebAuthn gives signatures in DER. The browser's own verifier wants r and s side by side. */
-function rawFromDer(der: Uint8Array) {
-  const raw = new Uint8Array(64);
-  for (let part = 0, at = 2; part < 2; part++) {
-    const number = der.subarray(at + 2, at + 2 + der[at + 1]);
-    const short = number.subarray(Math.max(0, number.length - 32));
-    raw.set(short, 32 * part + 32 - short.length);
-    at += 2 + der[at + 1];
-  }
-  return raw;
-}
-
-/** A key pair in memory that signs the way a passkey does, for people who try to break in with one. */
-export async function softwarePasskey(): Promise<Phone> {
-  const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
-  return {
-    key: bytesOf(await crypto.subtle.exportKey("raw", pair.publicKey)),
-    async sign(digest) {
-      const challenge = base64url(digest);
-      const clientDataJSON = utf8(JSON.stringify({ type: "webauthn.get", challenge, origin: location.origin }));
-      const authenticatorData = new Uint8Array(37);
-      authenticatorData[32] = 0x05;
-      const hashed = bytesOf(await crypto.subtle.digest("SHA-256", clientDataJSON as BufferSource));
-      const signed = concat(authenticatorData, hashed) as BufferSource;
-      const raw = bytesOf(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, pair.privateKey, signed));
-      return passkeySignature({ authenticatorData, clientDataJSON, signature: derFromRaw(raw) });
-    },
-  };
-}
-
-function derFromRaw(raw: Uint8Array) {
-  const number = (part: Uint8Array) => concat(new Uint8Array([2, 33, 0]), part);
-  const both = concat(number(raw.subarray(0, 32)), number(raw.subarray(32)));
-  return concat(new Uint8Array([0x30, both.length]), both);
+  const [name, , spare] = proof.user.split("/");
+  /** Whether this is the spare key the passkey was made with. Passkeys from before 25 December 2026 don't say. */
+  const knows = (identity: Uint8Array) => !spare || spare === mark(identity);
+  return { id: proof.id, name, madeBy, knows };
 }

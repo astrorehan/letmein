@@ -1,22 +1,31 @@
 import {
   Account,
+  Address,
   BASE_FEE,
-  Contract,
   type Keypair,
   Operation,
   type Transaction,
   TransactionBuilder,
-  authorizeEntry,
+  authorizeInvocation,
   rpc,
   scValToNative,
-  type xdr,
+  xdr,
 } from "@stellar/stellar-sdk";
 
 /** How many ledgers an approval stays usable, about five minutes. Signing in with Google takes a while. */
 const APPROVAL_LEDGERS = 60;
+/** How often a transaction goes out when a node doesn't take it for a reason that passes, about ten seconds in all. */
+const SENDS = 5;
+/** After this many milliseconds a request won't be answered any more. */
+const PATIENCE = 20_000;
 
-/** Turns the hash of an action into the signature an address needs for it. */
-export type Approve = (payload: Uint8Array) => Promise<xdr.ScVal>;
+/** Agrees to one call. */
+export interface Approve {
+  /** The address that has to agree. */
+  as: string;
+  /** Turns the hash of the call into the signature that address needs for it. */
+  sign(payload: Uint8Array): Promise<xdr.ScVal>;
+}
 
 /** The network refused, or would have refused. */
 export class Refused extends Error {
@@ -37,6 +46,34 @@ export class Refused extends Error {
   }
 }
 
+/**
+ * The node would have to look at too many ledgers to answer. Asking again won't help, asking for less will. The SDK
+ * throws what the node said just as it came, and that isn't an `Error`.
+ */
+export const tooBig = (error: unknown) => (error as { code?: number } | undefined)?.code === -32001;
+
+/**
+ * Asks again when the network itself fails: a timeout, a busy node, a dropped connection. A refusal is an answer, so it
+ * is never asked again.
+ */
+export async function patiently<T>(ask: () => Promise<T>, tries = 3): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await ask();
+    } catch (error) {
+      if (error instanceof Refused || tooBig(error) || attempt >= tries) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** attempt));
+    }
+  }
+}
+
+/** One operation, in a transaction, with what the network says it needs. */
+interface Prepared {
+  operation: xdr.Operation;
+  tx: Transaction;
+  simulated: rpc.Api.SimulateTransactionSuccessResponse;
+}
+
 /** Sends contract calls. `payer` pays the fees. What an account agrees to is up to its own signers. */
 export class Stellar {
   server: rpc.Server;
@@ -44,22 +81,74 @@ export class Stellar {
   payer: Keypair;
 
   constructor(rpcUrl: string, passphrase: string, payer: Keypair) {
-    this.server = new rpc.Server(rpcUrl);
+    this.server = new rpc.Server(rpcUrl, { timeout: PATIENCE });
     this.passphrase = passphrase;
     this.payer = payer;
   }
 
-  /** Sends a call. `approve` signs for the one address that has to agree, if that isn't the payer. */
+  /** On testnet: gets the payer its play money from the faucet, unless it has some. */
+  async fundPayer() {
+    const key = this.payer.publicKey();
+    const hasMoney = () => this.server.getAccount(key).then(() => true, () => false);
+    // The faucet says no if the money just came, to another tab for example, and its yes can be quicker than the news
+    // reaches this node. So every try looks first.
+    await patiently(async () => {
+      if (!(await hasMoney())) await this.server.requestAirdrop(key);
+    });
+  }
+
+  /** Sends a call. `approve` is for the one address that has to agree to it, if that isn't the payer. */
   async send(contract: string, name: string, args: xdr.ScVal[], approve?: Approve) {
-    const source = await this.server.getAccount(this.payer.publicKey());
-    const { tx, simulated } = await this.#prepare(source.sequenceNumber(), contract, name, args, approve);
-    const ready = rpc.assembleTransaction(tx, simulated).build();
-    ready.sign(this.payer);
-    const sent = await this.server.sendTransaction(ready);
-    if (sent.status !== "PENDING") throw new Refused(`The network did not take the transaction: ${sent.status}`);
-    const done = await this.server.pollTransaction(sent.hash, { attempts: 60, sleepStrategy: () => 1000 });
-    if (done.status !== "SUCCESS") throw new Refused(`Transaction ${sent.hash} failed`);
-    return { hash: sent.hash, value: done.returnValue && scValToNative(done.returnValue) };
+    return this.#submit(await this.#prepare(await this.#sequence(), contract, name, args, approve));
+  }
+
+  /** Makes a contract from code that is on the network already. The result's `value` is its address. */
+  async deploy(code: Uint8Array, args: xdr.ScVal[]) {
+    const from = new Address(this.payer.publicKey()).toScAddress();
+    const salt = crypto.getRandomValues(new Uint8Array(32));
+    const create = new xdr.CreateContractArgsV2({
+      contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(
+        new xdr.ContractIdPreimageFromAddress({ address: from, salt }),
+      ),
+      executable: xdr.ContractExecutable.contractExecutableWasm(code),
+      constructorArgs: args,
+    });
+    const itself = xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeCreateContractV2HostFn(create);
+    const agreed = new xdr.SorobanAuthorizationEntry({
+      credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+      rootInvocation: new xdr.SorobanAuthorizedInvocation({ function: itself, subInvocations: [] }),
+    });
+    const func = xdr.HostFunction.hostFunctionTypeCreateContractV2(create);
+    const operation = Operation.invokeHostFunction({ func, auth: [agreed] });
+    const tx = this.#build(await this.#sequence(), operation);
+    return this.#submit({ operation, tx, simulated: await this.#simulate(tx) });
+  }
+
+  async #submit({ operation, tx, simulated }: Prepared) {
+    for (let attempt = 1; ; attempt++) {
+      const ready = rpc.assembleTransaction(tx, simulated).build();
+      ready.sign(this.payer);
+      const sent = await patiently(() => this.server.sendTransaction(ready));
+      if (sent.status === "PENDING" || sent.status === "DUPLICATE") {
+        // It is on its way, whatever happens to the connection now.
+        const done = await patiently(() =>
+          this.server.pollTransaction(sent.hash, { attempts: 60, sleepStrategy: () => 1000 }),
+        );
+        if (done.status !== "SUCCESS") throw new Refused(`Transaction ${sent.hash} failed`);
+        return { hash: sent.hash, value: done.returnValue && scValToNative(done.returnValue) };
+      }
+      // One node may be a ledger behind another, so right after a transaction it can still give out the sequence number
+      // that one used. The approvals don't depend on it, so the same operation goes out again, without asking anyone
+      // twice.
+      const why = sent.errorResult?.result.type ?? sent.status;
+      if (why !== "txBadSeq" && why !== "TRY_AGAIN_LATER") {
+        throw new Refused(`The network did not take the transaction: ${why}`);
+      }
+      if (attempt >= SENDS) throw new Error("The network is busy. Try again in a moment.");
+      await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
+      tx = this.#build(await this.#sequence(), operation);
+      simulated = await this.#simulate(tx);
+    }
   }
 
   /** Runs a call against the live contracts without sending it. The payer doesn't even have to exist. */
@@ -68,22 +157,44 @@ export class Stellar {
     return simulated.result && scValToNative(simulated.result.retval);
   }
 
-  async #prepare(sequence: string, contract: string, name: string, args: xdr.ScVal[], approve?: Approve) {
-    const call = new Contract(contract).call(name, ...args);
-    let tx = this.#build(sequence, call);
+  async #prepare(
+    sequence: string,
+    contract: string,
+    name: string,
+    args: xdr.ScVal[],
+    approve?: Approve,
+  ): Promise<Prepared> {
+    const call = new xdr.InvokeContractArgs({
+      contractAddress: new Address(contract).toScAddress(),
+      functionName: name,
+      args,
+    });
+    const func = xdr.HostFunction.hostFunctionTypeInvokeContract(call);
+    let operation = Operation.invokeHostFunction({ func, auth: [] });
+    let tx = this.#build(sequence, operation);
+    // Most of what can go wrong shows up here, before anyone is asked to sign.
     let simulated = await this.#simulate(tx);
-    const entries = simulated.result?.auth ?? [];
-    if (approve && entries.length > 0) {
-      const until = simulated.latestLedger + APPROVAL_LEDGERS;
-      const sign = async (_: unknown, payload: Uint8Array) => ({ signatureScVal: await approve(payload) });
-      const auth = [];
-      for (const entry of entries) auth.push(await authorizeEntry(entry, sign, until, this.passphrase));
-      const func = (call.body as xdr.OperationBodyInvokeHostFunction).invokeHostFunctionOp.hostFunction;
-      tx = this.#build(sequence, Operation.invokeHostFunction({ func, auth }));
-      // This time the signatures are checked, and the cost of checking them is measured.
+    if (approve) {
+      // What gets signed is made here, from the call itself. The node also suggests what to sign, but it is a stranger's
+      // computer: it could suggest another payee, and nobody would see that in a passkey prompt or on Google's page.
+      const itself = xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(call);
+      const agreed = await authorizeInvocation({
+        invocation: new xdr.SorobanAuthorizedInvocation({ function: itself, subInvocations: [] }),
+        publicKey: approve.as,
+        signer: async (_, payload) => ({ signatureScVal: await approve.sign(payload) }),
+        validUntilLedgerSeq: simulated.latestLedger + APPROVAL_LEDGERS,
+        networkPassphrase: this.passphrase,
+      });
+      operation = Operation.invokeHostFunction({ func, auth: [agreed] });
+      tx = this.#build(sequence, operation);
+      // This time the signature is checked, and the cost of checking it is measured.
       simulated = await this.#simulate(tx);
     }
-    return { tx, simulated };
+    return { tx, simulated, operation };
+  }
+
+  async #sequence() {
+    return (await patiently(() => this.server.getAccount(this.payer.publicKey()))).sequenceNumber();
   }
 
   #build(sequence: string, operation: xdr.Operation) {
@@ -97,7 +208,7 @@ export class Stellar {
   }
 
   async #simulate(tx: Transaction) {
-    const simulated = await this.server.simulateTransaction(tx);
+    const simulated = await patiently(() => this.server.simulateTransaction(tx));
     if (rpc.Api.isSimulationError(simulated)) throw new Refused(simulated.error, simulated.events);
     return simulated;
   }

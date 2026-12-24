@@ -1,6 +1,6 @@
 import { hash } from "@stellar/stellar-sdk";
+import { base64url, concat, fromBase64url, utf8 } from "./bytes.ts";
 import practiceKey from "./practice-key.json" with { type: "json" };
-import { base64url, concat, fromBase64url, utf8 } from "./network.ts";
 
 export interface LoginToken {
   /** Google's number for the account. */

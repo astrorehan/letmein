@@ -1,0 +1,191 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--ground);
+  scrollbar-width: none;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--ink);
+  background: var(--ground);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+#root {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dt,
+dd,
+figure,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+  word-spacing: 0;
+}
+h1 {
+  font-size: clamp(2.6rem, 6vw, 5.4rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+}
+h2 {
+  font-size: clamp(1.9rem, 3.6vw, 3rem);
+  font-weight: 680;
+  line-height: 1.04;
+  letter-spacing: -0.032em;
+}
+h3 {
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+p,
+li,
+dd {
+  text-wrap: pretty;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+input,
+button {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+img,
+svg {
+  display: block;
+  flex: none;
+}
+code,
+.mono {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+}
+:focus-visible {
+  outline: 3px solid var(--brass);
+  outline-offset: 3px;
+}
+::selection {
+  background: var(--rose-200);
+}
+
+/* The page's own scroll mark. It lies on top, so it takes no room and nothing moves when it appears. */
+body::after {
+  content: "";
+  position: fixed;
+  z-index: 60;
+  right: 4px;
+  top: 0;
+  width: 5px;
+  height: 64px;
+  border-radius: var(--pill);
+  background: #8c6d77;
+  opacity: 0;
+  pointer-events: none;
+}
+@supports (animation-timeline: scroll()) {
+  body::after {
+    animation: ride linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes ride {
+  from {
+    opacity: 0.7;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 0.7;
+    transform: translateY(calc(100vh - 69px));
+  }
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.wrap {
+  width: 100%;
+  max-width: var(--page);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.lead {
+  font-size: clamp(1.1rem, 1.5vw, 1.3rem);
+  line-height: 1.42;
+  letter-spacing: -0.008em;
+}
+.hint {
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+.kicker {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.money {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+}
+
+.lacquer {
+  color: #fff;
+  background: var(--lacquer);
+}
+.lacquer .hint,
+.lacquer .kicker {
+  color: var(--rose-200);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,6 +1,11 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "./styles.css";
+import "./styles/tokens.css";
+import "./styles/base.css";
+import "./styles/components.css";
+import "./styles/lock.css";
+import "./styles/site.css";
+import "./styles/wallet.css";
 import { App } from "./App.tsx";
 import { handOverLogin } from "./lib/google.ts";
 

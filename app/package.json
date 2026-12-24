@@ -12,10 +12,10 @@
     "e2e": "node e2e/story.ts"
   },
   "dependencies": {
-    "@fontsource-variable/bricolage-grotesque": "^5.2.0",
-    "@fontsource-variable/figtree": "^5.2.0",
+    "@fontsource-variable/sn-pro": "^5.3.1",
     "@stellar/stellar-sdk": "17.5.0",
     "letmein-client": "0.1.0",
+    "qr": "0.7.2",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

@@ -3,14 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f2b8c2" />
-    <link rel="icon" href="/door.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="/src/styles.css" />
-    <title>Privacy – LetMeIn</title>
+    <meta name="theme-color" content="#f6f3f4" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="stylesheet" href="/src/styles/paper.css" />
+    <title>Privacy · LetMeIn</title>
   </head>
-  <body>
+  <body class="paper-page">
     <header class="top">
-      <a href="/" class="logo"><img src="/door.svg" alt="" width="28" height="28" />LetMeIn</a>
+      <a href="/" class="logo"><img src="/wordmark.svg" alt="LetMeIn" width="133" height="26" /></a>
     </header>
     <main class="paper">
       <h1>Privacy</h1>
@@ -27,15 +28,15 @@
       </p>
       <ul>
         <li>
-          <strong>Opening an account:</strong> the token stays in your browser. Only a hash made from your ID number is
+          <strong>Opening an account</strong> The token stays in your browser. Only a hash made from your ID number is
           written to Stellar.
         </li>
         <li>
-          <strong>Paying with Google, or asking for an account on a new phone:</strong> the whole token, with your ID
+          <strong>Paying with Google, or asking for an account on a new phone</strong> The whole token, with your ID
           number in it, is written to Stellar. Anyone can read it there, and nobody can delete it, including us.
         </li>
         <li>
-          <strong>Trying to break in:</strong> the token goes to a Stellar network node, which checks it. It is not
+          <strong>Trying to break in</strong> The token goes to a Stellar network node, which checks it. It is not
           written to Stellar.
         </li>
       </ul>
@@ -49,8 +50,9 @@
 
       <h2>What stays in your browser</h2>
       <p>
-        Your account's name and address, which passkey opens it, and a test key that pays network fees. Clearing this
-        site's data in your browser removes them. Your passkey is kept by your phone or your password manager.
+        Your account's name and address, which passkey opens it, its history, the names of accounts you paid, and a test
+        key that pays network fees. Clearing this site's data in your browser removes them. Your passkey is kept by your
+        phone or your password manager. A practice key, for browsers without passkeys, is kept in this browser.
       </p>
 
       <h2>Who else is involved</h2>
@@ -69,5 +71,17 @@
       <h2>Questions</h2>
       <p>Ask us at <a href="https://github.com/astrorehan/letmein/issues">github.com/astrorehan/letmein/issues</a>.</p>
     </main>
+    <footer class="foot">
+      <div class="wrap foot-line">
+        <img src="/wordmark.svg" alt="" width="102" height="20" />
+        <nav aria-label="More">
+          <a href="/#/demo">The story</a>
+          <a href="/#/break-in">Break in</a>
+          <a href="https://github.com/astrorehan/letmein">Code</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+        </nav>
+      </div>
+    </footer>
   </body>
 </html>

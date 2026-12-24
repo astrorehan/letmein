@@ -4,7 +4,11 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./bytes": "./src/bytes.ts",
+    "./fakes": "./src/fakes.ts"
+  },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0"
   }

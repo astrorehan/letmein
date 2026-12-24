@@ -1,17 +1,24 @@
-import type { Home } from "letmein-client";
-import { type FormEvent, useEffect, useState } from "react";
-import type { Phone } from "../App.tsx";
-import { Door } from "../Door.tsx";
-import { useGoogle } from "../GoogleSheet.tsx";
-import { PasskeyLink } from "../PasskeyLink.tsx";
-import { PayForm } from "../PayForm.tsx";
-import { app, inXlm, stellar } from "../lib/chain.ts";
+import type { Dead, Home, Progress } from "letmein-client";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { GOOGLE_PASSWORD, useGoogle } from "../GoogleSheet.tsx";
+import { Arrow, Fingerprint, GoogleMark, KeyL, Person } from "../icons.tsx";
+import { app, isName, warmUp } from "../lib/chain.ts";
 import type { Request } from "../lib/device.ts";
-import { inWords } from "../lib/time.ts";
-import { Action, Problem, usePoll, useTask } from "../ui.tsx";
+import { useWork } from "../lib/errors.ts";
+import { xlm } from "../lib/money.ts";
+import { tell } from "../lib/story.ts";
+import { LEDGER_SECONDS, countdown, inWords } from "../lib/time.ts";
+import { Bench, WholeKey } from "../lock/Key.tsx";
+import { cutsOf } from "../lock/geometry.ts";
+import { useGlide } from "../lock/slide.ts";
+import { PasskeyLink, PracticeKeyLink } from "../PasskeyLink.tsx";
+import { PayForm } from "../PayForm.tsx";
+import { Action, Field, Out, Problem, Tray, useCountdown, usePoll } from "../ui.tsx";
+import type { Phone } from "../Wallet.tsx";
 
+/** For a phone that isn't in the account: spend a little now, or get everything after a wait. */
 export function Lost({ phone, name: known }: { phone: Phone; name?: string }) {
-  const search = useTask();
+  const search = useWork();
   const [name, setName] = useState(known ?? "");
   const [home, setHome] = useState<Home>();
   const { request } = phone.memory;
@@ -21,177 +28,245 @@ export function Lost({ phone, name: known }: { phone: Phone; name?: string }) {
       const found = await app.find(wanted);
       if (!found) throw new Error(`There is no account called ${wanted}.`);
       setHome(found);
+      tell("lost", found.name);
     });
-  // Coming from "Pretend this phone is lost", the name is in the address already.
-  // biome-ignore lint: only when the page opens
+  // Coming from "Pretend this phone is lost", or from a request that is over, the name is in the address already.
   useEffect(() => {
-    if (known && !request) find(known);
-  }, [known]);
-
-  if (request) return <Waiting phone={phone} request={request} />;
-  if (home) return <Found phone={phone} home={home} />;
+    if (known && !request && !home) find(known);
+  }, [known, !request]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    find(name);
+    if (isName(name)) find(name);
   }
-  return (
-    <section className="stage">
-      <form className="words" onSubmit={submit}>
+
+  const found = request?.home ?? home;
+  if (!found) {
+    return (
+      <main className="room bench-room">
         <h1>What is your account called?</h1>
-        <label className="field">
-          Name
-          <input
+        <KeyToBe name={name} />
+        <form className="stack" onSubmit={submit}>
+          <Field
+            label="Name"
             value={name}
             onChange={(e) => setName(e.target.value.toLowerCase().trim())}
             placeholder="ada"
-            autoComplete="off"
-            autoCapitalize="none"
+            icon={<Person size={20} />}
             autoFocus
             required
+            disabled={search.busy}
           />
-        </label>
-        <Action step={search.step}>Find it</Action>
-        {search.error && <Problem>{search.error}</Problem>}
-      </form>
-      <Door state="shut" plate={name || undefined} />
-    </section>
+          <Action className="wide" step={search.step} disabled={!isName(name)}>
+            Find it
+            <Arrow size={20} />
+          </Action>
+          {search.error && <Problem>{search.error}</Problem>}
+          <PasskeyLink phone={phone} />
+        </form>
+      </main>
+    );
+  }
+
+  return (
+    <main className="room lost">
+      <h1>
+        Get <span className="whole-name">{found.name}</span> back
+      </h1>
+      <div className="lost-ways">
+        {request ? <Waiting phone={phone} request={request} /> : <Asking phone={phone} home={found} />}
+        <SpendNow home={found} />
+      </div>
+    </main>
+  );
+}
+
+/** The key this phone would need, as far as the name says. */
+function KeyToBe({ name }: { name: string }) {
+  const cuts = useGlide(cutsOf(name || "letmein"));
+  const blank = { id: "new", icon: <Fingerprint size={28} />, name: "Passkey", tone: "blank", cuts, marked: true } as const;
+  return <Bench name={name} keys={[blank]} />;
+}
+
+/** The key this phone would get, and what is known about it. */
+function NewKey({ children, ...key }: { children: ReactNode; cuts: number[]; done?: number; broken?: boolean; marked?: boolean }) {
+  return (
+    <Tray icon={<KeyL size={28} />} title="The whole account" className="new-key">
+      <WholeKey icon={<Fingerprint size={28} />} name="Passkey" tone={key.marked ? "blank" : "rose"} {...key} />
+      {children}
+    </Tray>
   );
 }
 
 /** What the button says while the password manager asks where to save the passkey. */
-const SAVING = "Making a passkey";
+const SAVING = "Waiting for your passkey";
+const GOOGLE = "Waiting for Google";
 
-function Found({ phone, home }: { phone: Phone; home: Home }) {
+function Asking({ phone, home }: { phone: Phone; home: Home }) {
   const askGoogle = useGoogle();
-  const { step, error, run } = useTask();
-  const [refusals, setRefusals] = useState(0);
-  const refuse = () => setRefusals((n) => n + 1);
+  const { step, error, run } = useWork();
+  const wait = inWords(home.wait).replace("about ", "");
 
-  const getBack = () =>
-    run(SAVING, async (say) => {
-      const passkey = await phone.passkeyFor(home.name);
-      say("Waiting for Google");
-      const what = `Give ${home.name} to this phone after ${inWords(home.wait)}`;
-      try {
-        const { epoch } = await app.askForAccount(home, passkey.key, askGoogle({ ...home, what }));
-        phone.save({ request: { home, passkey, epoch } });
-      } catch (error) {
-        refuse();
-        throw error;
-      }
+  const ask = (practice = false) =>
+    run(practice ? GOOGLE : SAVING, async (say) => {
+      const passkey = await phone.passkeyFor(home.name, home.identity, practice);
+      say(GOOGLE);
+      await warmUp();
+      const login = askGoogle({ ...home, what: `Let this phone into ${home.name} after ${wait}`, public: true });
+      const { epoch, newest } = await app.askForAccount(home, passkey.key, login);
+      phone.save({ request: { home, passkey, epoch, newest } });
+      tell("asked");
     });
 
   return (
-    <section className="stage">
-      <div className="words">
-        <h1>Get {home.name} back</h1>
-        <p className="lead">
-          Sign in with Google. After {inWords(home.wait)}, this phone gets the whole account. Until then, your old phone
-          can say no.
-        </p>
-        <Action type="button" onClick={getBack} step={step}>
-          Ask for the account
-        </Action>
-        {step === SAVING && <p className="hint">Save it as a new one. Don't replace the old one.</p>}
-        {error && <Problem>{error}</Problem>}
-        {!step && <PasskeyLink phone={phone} />}
-        <Meanwhile home={home} onRefused={refuse} />
-      </div>
-      <Door state="chain" plate={home.name} refusals={refusals} />
-    </section>
+    <NewKey cuts={cutsOf(home.name)} marked>
+      <p>
+        This phone gets its own key. Cutting it takes <b>{wait}</b>, and until then the other phone can say no.
+      </p>
+      <Action type="button" className="wide" signs="passkey" onClick={() => ask()} step={step}>
+        Ask for the account
+      </Action>
+      <p className="hint">
+        {step === SAVING
+          ? "Save it as a new passkey. Don't replace the old one."
+          : "First a passkey for this phone, then your Google login."}
+      </p>
+      {error && <Problem>{error}</Problem>}
+      {!step && <PracticeKeyLink phone={phone} name={home.name} error={error} onUse={() => ask(true)} />}
+      {!step && <PasskeyLink phone={phone}>My passkey is on this phone already</PasskeyLink>}
+    </NewKey>
   );
 }
 
-/** The chain on the door: a Google login pays up to the daily limit, with no wait. */
-function Meanwhile({ home, onRefused }: { home: Home; onRefused?(): void }) {
+/** A Google login pays up to the daily limit, on any phone, with no wait. */
+function SpendNow({ home }: { home: Home }) {
   const askGoogle = useGoogle();
   const [paid, setPaid] = useState(0);
-  const allowance = usePoll(() => app.allowance(home), 15000, paid);
+  const allowance = usePoll(() => app.allowance(home), 30_000, paid);
   return (
-    <div className="meanwhile">
-      <h2>Need to pay for something now?</h2>
+    <Tray icon={home.realm === "google" ? <GoogleMark size={26} /> : <Person size={28} />} title="Spend now">
       <p>
-        {allowance ? `With Google, you can spend ${inXlm(allowance.left)} XLM today.` : "Checking the daily limit."}
+        {allowance ? (
+          <>
+            Your {home.realm === "google" ? "Google" : "practice"} login can spend <b>{xlm(allowance.left)}</b> more
+            today.
+          </>
+        ) : (
+          <span className="skeleton">Your Google login can spend 10&nbsp;XLM more today.</span>
+        )}
       </p>
       <PayForm
         home={home}
-        quiet
-        asking="Waiting for Google"
-        approve={(what) => app.withGoogle(home, askGoogle({ ...home, what }))}
-        onPaid={() => setPaid((n) => n + 1)}
-        onRefused={onRefused}
-      >
-        Pay with Google
-      </PayForm>
-    </div>
+        signs={home.realm}
+        approve={(what) => app.withGoogle(home, askGoogle({ ...home, what, public: true }))}
+        most={
+          allowance && {
+            value: allowance.left,
+            text: `Today's limit has ${xlm(allowance.left)} left. The contract refuses more.`,
+          }
+        }
+        onPaid={() => {
+          setPaid((n) => n + 1);
+          tell("paid-with-google");
+        }}
+      />
+    </Tray>
   );
 }
 
-function Waiting({ phone, request }: { phone: Phone; request: Request }) {
-  const { home, passkey, epoch } = request;
-  const enter = useTask();
-  const seen = usePoll(
-    async () => {
-      const [readyAt, latest] = await Promise.all([
-        app.readyAt(home, passkey.key, epoch),
-        stellar.server.getLatestLedger(),
-      ]);
-      return { left: readyAt === undefined ? undefined : readyAt - latest.sequence };
-    },
-    3000,
-    epoch,
-  );
-  const forget = () => {
-    phone.save({ unused: { name: home.name, passkey } });
-    location.hash = `#/lost/${home.name}`;
-  };
+interface End {
+  title: string;
+  text: string;
+  /** Somebody else may have the owner's Google login. */
+  leaked?: boolean;
+}
 
-  const finish = () =>
-    enter.run("Opening the door", async () => {
-      const { rule } = await app.finish(home, passkey.key);
-      phone.save({ key: { home, passkey, rule } });
-      location.hash = "#/home";
+const ENDS: { [state in Progress["state"]]?: End } = {
+  refused: { title: "The other phone said no", text: "This key is scrap. The account stays shut for this phone." },
+  overtaken: {
+    title: "Another phone came in first",
+    text: "That ended your request. If it wasn't yours, ask again, and lock it out once you're in.",
+    leaked: true,
+  },
+  withdrawn: {
+    title: "Your request was taken back",
+    text: "Only your login can do that. If it wasn't you, someone else has it.",
+    leaked: true,
+  },
+  late: { title: "Your key got too old", text: "It was ready for 7 days, and nobody used it." },
+} satisfies Record<Dead, End>;
+
+function Waiting({ phone, request }: { phone: Phone; request: Request }) {
+  const { home, passkey } = request;
+  const enter = useWork();
+  const seen: Progress | undefined = usePoll(
+    // What is over stays over.
+    async () => (seen && ENDS[seen.state] ? seen : app.progress(home, passkey.key, request)),
+    // With days to go, there is no hurry until the last five minutes.
+    (last) => (last?.state === "waiting" && last.readyAt - last.ledger > 60 ? 30_000 : 3000),
+    request.epoch,
+  );
+  const readyAt = seen && "readyAt" in seen ? seen.readyAt : undefined;
+  const left = useCountdown(readyAt, seen?.ledger);
+  const end = seen && ENDS[seen.state];
+  const cuts = cutsOf(home.name);
+
+  function goIn(rule: number) {
+    phone.save({ key: { home, passkey, rule } });
+    tell("came-in", home.name);
+    location.hash = "#/home/back";
+  }
+  useEffect(() => {
+    if (seen?.state === "refused") tell("refused");
+    // This page was closed right after the key was turned.
+    if (seen?.state === "in" && !enter.busy) goIn(seen.rule);
+  }, [seen?.state]);
+
+  function startOver() {
+    phone.save({ unused: { name: home.name, identity: home.identity, passkey } });
+    location.hash = `#/lost/${home.name}`;
+  }
+  const comeIn = () =>
+    enter.run("Turning the key", async () => {
+      await warmUp();
+      goIn((await app.finish(home, passkey.key)).rule);
     });
 
-  if (seen && seen.left === undefined) {
+  if (end) {
     return (
-      <section className="stage">
-        <div className="words">
-          <h1 className="no">No.</h1>
-          <p className="lead">The owner's phone turned this down.</p>
-          <div className="actions">
-            <button type="button" className="button quiet" onClick={forget}>
-              Start over
-            </button>
-          </div>
+      <NewKey cuts={cuts} broken>
+        <h2>{end.title}</h2>
+        <p>{end.text}</p>
+        <div className="actions">
+          <button type="button" className="button quiet" onClick={startOver}>
+            Start over
+          </button>
+          {end.leaked && home.realm === "google" && <Out href={GOOGLE_PASSWORD}>Change your Google password</Out>}
         </div>
-        <Door state="shut" plate={home.name} refusals={1} />
-      </section>
+      </NewKey>
     );
   }
-
-  const left = seen?.left;
-  const ready = left !== undefined && left <= 0;
-  return (
-    <section className="stage">
-      <div className="words">
-        <h1>{ready ? "You can come in" : "Waiting at the door"}</h1>
-        <p className="lead">
-          {ready
-            ? `${home.name} opens for this phone now.`
-            : left === undefined
-              ? "Looking at the clock."
-              : `${home.name} opens for this phone in ${inWords(left)}. The old phone can still say no.`}
-        </p>
-        {left !== undefined && <progress max={home.wait} value={home.wait - Math.max(0, left)} />}
-        <Action type="button" onClick={finish} step={enter.step} disabled={!ready}>
+  if (seen?.state === "ready") {
+    return (
+      <NewKey cuts={cuts}>
+        <h2>Your key is ready</h2>
+        <p>Nobody said no. This phone can open everything now.</p>
+        <Action type="button" className="wide" icon={<KeyL size={22} />} onClick={comeIn} step={enter.step}>
           Come in
         </Action>
         {enter.error && <Problem>{enter.error}</Problem>}
-        {!ready && <Meanwhile home={home} />}
+      </NewKey>
+    );
+  }
+  const total = home.wait * LEDGER_SECONDS;
+  const part = left === undefined ? 0 : 1 - Math.min(1, left / total);
+  return (
+    <NewKey cuts={cuts} done={Math.min(cuts.length - 0.02, part * cuts.length)}>
+      <div className="waiting" role="timer">
+        <strong className="money">{left === undefined ? <span className="skeleton">0:00</span> : countdown(left)}</strong>
+        <p>Your key is being cut. The other phone can still say no.</p>
       </div>
-      <Door state="chain" plate={home.name} />
-    </section>
+      {home.wait > 720 && <p className="hint">You can close this page and come back later.</p>}
+    </NewKey>
   );
 }

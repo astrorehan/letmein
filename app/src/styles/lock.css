@@ -1,0 +1,304 @@
+/* The see-through lock. Its sizes are in Lock.tsx, its metals in Metals.tsx. */
+.lock {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lock-shadow {
+  fill: #21020b;
+  opacity: 0.55;
+}
+.lock-lamp {
+  fill: url(#lamp);
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+.lock[data-verdict="yes"] .lock-lamp {
+  opacity: 1;
+}
+.lock-bore {
+  fill: url(#bore);
+  stroke: rgb(255 255 255 / 0.5);
+  stroke-width: 1.5;
+}
+.lock-plug {
+  fill: rgb(255 255 255 / 0.14);
+}
+.lock-line-shade {
+  stroke: rgb(43 4 16 / 0.45);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.lock-line {
+  fill: none;
+  stroke: #ffe9b8;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+.lock[data-verdict="yes"] .lock-line {
+  stroke-dashoffset: 0;
+  opacity: 1;
+  transition:
+    stroke-dashoffset 0.5s var(--settle),
+    opacity 0.1s;
+}
+.lock-rim {
+  fill: none;
+  stroke: url(#rim);
+  stroke-width: 3;
+}
+.lock-rim-inner {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.34);
+  stroke-width: 1.5;
+}
+.lock-gloss {
+  stroke: url(#gloss);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.lock-gloss-low {
+  stroke: rgb(255 255 255 / 0.5);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.lock-key {
+  cursor: grab;
+  touch-action: pan-y;
+}
+.lock-key:active {
+  cursor: grabbing;
+}
+.blade,
+.collar {
+  fill: url(#nickel);
+}
+/* On a white plate, polished metal needs an edge to stand out from it. */
+.tray .blade,
+.tray .collar,
+.sheet .blade,
+.sheet .collar {
+  fill: url(#nickel-dark);
+  stroke: #9096a4;
+  stroke-width: 2;
+}
+.tray .blade-edge,
+.sheet .blade-edge {
+  stroke: #fff;
+  stroke-opacity: 0.85;
+  translate: 0 3px;
+}
+.blade-groove {
+  stroke: rgb(111 117 131 / 0.55);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.blade-groove-light {
+  stroke: rgb(255 255 255 / 0.75);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.blade-edge {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.ring,
+.ring-shine {
+  fill: none;
+  stroke-linecap: round;
+}
+.ring {
+  stroke: #9ca2b0;
+  stroke-width: 13;
+}
+.ring-shine {
+  stroke: #f4f6fa;
+  stroke-width: 5;
+  translate: -1.5px -1.5px;
+}
+/* Where a blank key will be cut. */
+.blade-mark {
+  fill: none;
+  stroke: var(--brass);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 11;
+}
+.tray .blade-mark {
+  stroke: var(--wine-500);
+}
+.cutter {
+  transition: transform 0.45s var(--settle);
+}
+.wheel {
+  animation: turn 0.7s linear infinite;
+}
+.spring-back,
+.spring-front {
+  fill: none;
+  stroke-linecap: round;
+}
+.spring-back {
+  stroke: #6f7583;
+  stroke-width: 3.4;
+}
+.spring-front {
+  stroke: #e4e8ee;
+  stroke-width: 4;
+}
+.lock-pin {
+  transition: filter 0.2s;
+}
+.lock-pin[data-state="no"] {
+  filter: drop-shadow(0 0 7px #ff6b7f) drop-shadow(0 0 2px #ff3d57);
+}
+
+/* A cap closes each chamber. It is dark until its pin is right. */
+.cap > circle {
+  fill: #a55468;
+  stroke: rgb(255 255 255 / 0.5);
+  stroke-width: 1.5;
+  transition: fill 0.16s;
+}
+.cap {
+  color: #fff;
+}
+.cap text {
+  fill: var(--rose-200);
+  font: 600 16px var(--font);
+  letter-spacing: -0.01em;
+  text-anchor: middle;
+  transition: fill 0.16s;
+}
+.cap[data-state="on"] {
+  color: var(--ink);
+}
+.cap[data-state="on"] > circle {
+  fill: #fff;
+  stroke: #fff;
+}
+.cap[data-state="on"] text {
+  fill: #fff;
+}
+.cap[data-state="no"] > circle {
+  fill: var(--no);
+  stroke: #ff9aa8;
+}
+.cap[data-state="no"] text {
+  fill: #fff;
+}
+.lock[data-asking] .cap > circle {
+  animation: asking 1s ease-in-out infinite;
+}
+@keyframes asking {
+  50% {
+    fill: #c97a8c;
+  }
+}
+
+.head-shadow {
+  fill: #21020b;
+  opacity: 0.4;
+}
+.head-hole {
+  fill: var(--wine-800);
+  stroke: rgb(28 10 16 / 0.22);
+  stroke-width: 3;
+}
+.head text {
+  font: 640 33px var(--font);
+  letter-spacing: -0.025em;
+}
+.head-white {
+  color: #1f1f1f;
+}
+.head-white text {
+  fill: #1f1f1f;
+}
+.head-white .head-face {
+  fill: url(#head-white);
+}
+.head-rose {
+  color: var(--wine-800);
+}
+.head-rose text {
+  fill: var(--wine-800);
+}
+.head-rose .head-face {
+  fill: url(#head-rose);
+}
+.head-blank {
+  color: var(--rose-200);
+}
+.head-blank text {
+  fill: var(--rose-200);
+}
+.head-blank .head-face {
+  fill: rgb(255 255 255 / 0.1);
+  stroke: rgb(255 255 255 / 0.55);
+  stroke-width: 2.5;
+  stroke-dasharray: 9 8;
+}
+.head-blank .head-shadow {
+  display: none;
+}
+.tray .head-blank {
+  color: var(--ink-3);
+}
+.tray .head-blank text {
+  fill: var(--ink-3);
+}
+.tray .head-blank .head-face {
+  fill: var(--ground);
+  stroke: rgb(28 10 16 / 0.4);
+}
+.tray .head-shadow {
+  opacity: 0.14;
+}
+/* Through the hole you see the plate. */
+.tray .head-hole {
+  fill: var(--plate);
+}
+.tray .head-white .head-face,
+.tray .head-rose .head-face {
+  stroke: rgb(28 10 16 / 0.1);
+  stroke-width: 2;
+}
+.head-ghost {
+  color: #fff;
+}
+.head-ghost text {
+  fill: #fff;
+}
+.head-ghost .head-face {
+  fill: #35101c;
+  stroke: rgb(255 255 255 / 0.65);
+  stroke-width: 2.5;
+  stroke-dasharray: 9 8;
+}
+.lock[data-verdict="no"] .lock-key {
+  animation: jam 0.42s;
+}
+@keyframes jam {
+  20% {
+    translate: -5px;
+  }
+  40% {
+    translate: 4px;
+  }
+  60% {
+    translate: -3px;
+  }
+  80% {
+    translate: 2px;
+  }
+}

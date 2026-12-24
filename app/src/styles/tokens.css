@@ -1,0 +1,70 @@
+@import "@fontsource-variable/sn-pro/wght.css";
+
+/*
+ * A see-through lock on wine-red lacquer: brass pins, nickel keys, white plates. Where money is handled it is quiet:
+ * white plates on a pale ground, and wine red only for the one thing to do next. Everything you can press is a pill.
+ */
+:root {
+  color-scheme: light;
+
+  --wine-950: #2b0410;
+  --wine-900: #410718;
+  --wine-800: #5a0b24;
+  --wine-700: #7a1231;
+  --wine-600: #981d41;
+  --wine-500: #b02a50;
+  --rose-300: #f0b3c0;
+  --rose-200: #f8cfd7;
+  --rose-100: #fce7eb;
+
+  --ink: #1c0a10;
+  --ink-2: #5f454d;
+  --ink-3: #75606a;
+  --ground: #f6f3f4;
+  --plate: #fff;
+  --line: rgb(28 10 16 / 0.1);
+  --line-2: rgb(28 10 16 / 0.2);
+  --tint: rgb(28 10 16 / 0.045);
+
+  --brass: #edb457;
+  --brass-ink: #7d500e;
+  --brass-soft: #fff1d1;
+  --ok: #0b6a43;
+  --ok-soft: #e1f4ea;
+  --no: #c4182f;
+  --no-soft: #fde9ec;
+
+  /* Wine-red lacquer under a lamp. The grain keeps the gradient from showing bands. */
+  --lacquer:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .055 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(115% 120% at 22% -8%, var(--wine-500), var(--wine-700) 44%, var(--wine-900) 100%);
+
+  --font: "SN Pro Variable", ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+
+  --pill: 999px;
+  --r: 28px;
+  --r-tray: 2.25rem;
+  --gutter: clamp(1rem, 5vw, 4.5rem);
+  --page: 1320px;
+  --lift: 0 1px 1px rgb(28 10 16 / 0.05), 0 16px 32px -16px rgb(28 10 16 / 0.18);
+  --settle: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* The header's height. Pages on lacquer start under it. */
+  --top: 5.5rem;
+
+  font: 450 1rem / 1.5 var(--font);
+  /* SN Pro sets words close together, which is lovely when large and hard to read when small. */
+  word-spacing: 0.06em;
+}
+@media (max-width: 760px) {
+  :root {
+    --top: 4.75rem;
+  }
+}
+/* On the narrowest phones everything is a little smaller, rather than cut off. */
+@media (max-width: 359px) {
+  :root {
+    font-size: 89%;
+  }
+}

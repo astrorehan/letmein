@@ -4,50 +4,30 @@
  * The phones are keys made up on the spot, and the logins come from the practice Google, so this can run anywhere and
  * shows nobody's Google account ID. See client/src/google.ts.
  */
-import { createHash, generateKeyPairSync, randomBytes, randomInt, sign } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { Keypair } from "@stellar/stellar-sdk";
 import network from "../deployments/testnet.json" with { type: "json" };
 import {
   LetMeIn,
   type Login,
   PASSKEY_RULE,
-  type Phone,
   Refused,
   Stellar,
   XLM,
   address,
   amount,
   identityOf,
-  nonceFor,
-  passkeySignature,
   practiceLogin,
+  softwarePhone,
 } from "../client/src/index.ts";
 
 const WAIT = 12; // ledgers, about a minute; a real account would use days
-
-/** A phone with a passkey, signing the way a browser does. */
-function phone(): Phone {
-  const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
-  return {
-    key: new Uint8Array(publicKey.export({ format: "der", type: "spki" }).subarray(-65)),
-    async sign(digest) {
-      const challenge = nonceFor(digest);
-      const clientDataJSON = Buffer.from(
-        JSON.stringify({ type: "webauthn.get", challenge, origin: "http://localhost" }),
-      );
-      const authenticatorData = Buffer.alloc(37);
-      authenticatorData[32] = 0x05; // the person is there, and the phone checked it is them
-      const signed = Buffer.concat([authenticatorData, createHash("sha256").update(clientDataJSON).digest()]);
-      return passkeySignature({ authenticatorData, clientDataJSON, signature: sign("sha256", signed, privateKey) });
-    },
-  };
-}
 
 const payer = Keypair.random();
 const stellar = new Stellar(network.rpc, network.passphrase, payer);
 const app = new LetMeIn(stellar, network);
 
-async function works<T extends { hash: string }>(what: string, step: Promise<T>) {
+async function works<T extends { hash?: string }>(what: string, step: Promise<T>) {
   const result = await step;
   console.log(`  ok       ${what}\n           ${network.explorer}/tx/${result.hash}`);
   return result;
@@ -70,8 +50,8 @@ async function wait(ledgers: number) {
   while ((await now()) < until) await new Promise((r) => setTimeout(r, 2000));
 }
 
-await stellar.server.requestAirdrop(payer.publicKey());
-const [oldPhone, newPhone, thiefPhone] = [phone(), phone(), phone()];
+await stellar.fundPayer();
+const [oldPhone, newPhone, thiefPhone] = [await softwarePhone(), await softwarePhone(), await softwarePhone()];
 const shop = payer.publicKey();
 const sub = String(randomInt(1e12));
 const asAda: Login = (action) => practiceLogin(sub, action);
@@ -106,7 +86,7 @@ await refused(
   google(XLM, (action) => practiceLogin("2", action)),
 );
 await refused("2 XLM more, over the daily limit", network.limitPolicy, 3221, google(2n * XLM, asAda));
-const { epoch } = await works("asks for the account on a new phone", app.askForAccount(home, newPhone.key, asAda));
+const claim = await works("asks for the account on a new phone", app.askForAccount(home, newPhone.key, asAda));
 await refused(
   "taking the account before the wait is over",
   network.recoveryPolicy,
@@ -114,12 +94,11 @@ await refused(
   app.finish(home, newPhone.key),
 );
 console.log(`  ...      ${WAIT} ledgers, about a minute`);
-while ((await stellar.server.getLatestLedger()).sequence < (await app.readyAt(home, newPhone.key, epoch))!)
-  await wait(1);
+while ((await app.progress(home, newPhone.key, claim)).state === "waiting") await wait(1);
 const { rule } = await works("the new phone gets the account", app.finish(home, newPhone.key));
 const ada = app.withPhone(home, rule, newPhone);
 await works("pays 20 XLM with the new phone", app.pay(home, shop, 20n * XLM, ada));
-await works("removes the old phone", app.removePhone(home, PASSKEY_RULE, ada));
+await works("removes the old phone", app.removeRule(home, PASSKEY_RULE, ada));
 await refused(
   "the old phone",
   home.account,
@@ -128,13 +107,15 @@ await refused(
 );
 
 console.log("\nA thief gets into Ada's Google account");
-await works("the thief asks for the account", app.askForAccount(home, thiefPhone.key, asAda));
+const theirs = await works("the thief asks for the account", app.askForAccount(home, thiefPhone.key, asAda));
 console.log(`  seen     Ada's phone sees ${(await app.requests(home)).waiting.length} request`);
 await works("Ada's phone cancels it", app.cancel(home, ada));
 await wait(WAIT);
 await refused("the thief, after the wait", network.recoveryPolicy, 3238, app.finish(home, thiefPhone.key));
+const { state } = await app.progress(home, thiefPhone.key, theirs);
 
 const left = await app.balance(home.account);
-const phones = await app.phones(home);
+const { phones, strange } = await app.rules(home);
 console.log(`\nLeft in the account: ${Number(left) / Number(XLM)} XLM, and ${phones.length} phone can use it`);
-if (left !== 16n * XLM || phones.length !== 1 || phones[0].id !== rule) throw new Error("not what the story expects");
+const asTold = left === 16n * XLM && phones.length === 1 && phones[0].id === rule && !strange.length;
+if (!asTold || state !== "refused") throw new Error("not what the story expects");

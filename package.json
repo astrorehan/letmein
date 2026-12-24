@@ -3,17 +3,27 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "engines": { "node": ">=22.18" },
-  "workspaces": ["client", "app"],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "client",
+    "app"
+  ],
   "scripts": {
-    "story": "node scripts/story.ts",
     "dev": "npm run dev -w app",
-    "build": "npm run build -w app",
+    "break-in": "node scripts/break-in.ts",
+    "story": "node scripts/story.ts",
+    "any-wallet": "node scripts/any-wallet.ts",
+    "keep": "node scripts/keep.ts",
+    "test": "node --test",
     "check": "tsc --noEmit && npm run check -w app",
+    "build": "npm run build -w app",
     "e2e": "npm run e2e -w app"
   },
   "devDependencies": {
     "@types/node": "22.19.3",
+    "smart-account-kit": "0.11.1",
     "typescript": "5.9.3"
   },
   "overrides": {

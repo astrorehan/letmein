@@ -1,4 +1,5 @@
 import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { utf8 } from "./bytes.ts";
 
 /** One lumen, in the units the token contract uses. */
 export const XLM = 10_000_000n;
@@ -38,24 +39,3 @@ export const struct = (fields: Record<string, xdr.ScVal>) =>
       .sort()
       .map((name) => new xdr.ScMapEntry({ key: symbol(name), val: fields[name] })),
   );
-
-export const utf8 = (s: string) => new TextEncoder().encode(s);
-
-export const concat = (...parts: Uint8Array[]) => {
-  const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-  let at = 0;
-  for (const part of parts) {
-    all.set(part, at);
-    at += part.length;
-  }
-  return all;
-};
-
-export const base64url = (b: Uint8Array) =>
-  btoa(String.fromCharCode(...b))
-    .replaceAll("+", "-")
-    .replaceAll("/", "_")
-    .replaceAll("=", "");
-
-export const fromBase64url = (s: string) =>
-  Uint8Array.from(atob(s.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));

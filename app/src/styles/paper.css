@@ -1,0 +1,57 @@
+/* The pages that are only text. They work without JavaScript. */
+@import "./tokens.css";
+@import "./base.css";
+@import "./components.css";
+@import "./site.css";
+
+.paper-page {
+  display: flex;
+  flex-direction: column;
+}
+.paper-page .logo img {
+  height: 26px;
+  width: auto;
+}
+.paper {
+  display: grid;
+  gap: 0.95rem;
+  width: 100%;
+  max-width: calc(43rem + 2 * var(--gutter));
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 3rem) var(--gutter) clamp(3rem, 8vw, 6rem);
+  font-size: 1.06rem;
+  line-height: 1.6;
+}
+.paper h1 {
+  font-size: clamp(2.6rem, 6vw, 4rem);
+}
+.paper h1 + p {
+  margin-bottom: 0.75rem;
+  color: var(--ink-3);
+}
+.paper h2 {
+  margin-top: 1.5rem;
+  font-size: 1.45rem;
+  line-height: 1.2;
+  letter-spacing: -0.022em;
+}
+.paper ul {
+  display: grid;
+  gap: 0.95rem;
+}
+.paper li {
+  padding: 1rem 1.4rem;
+  border-radius: var(--r);
+  background: var(--plate);
+}
+.paper li strong {
+  display: block;
+}
+.paper .button {
+  justify-self: start;
+  margin-top: 1rem;
+}
+.paper-page .foot-line img {
+  height: 20px;
+  width: auto;
+}
