@@ -1,0 +1,10 @@
+import subprocess,base64,json,os
+os.chdir('vec')
+subprocess.run('openssl genrsa -out k.pem 2048 2>/dev/null',shell=True,check=True)
+b=lambda x:base64.urlsafe_b64encode(x).rstrip(b'=')
+h=b(json.dumps({"alg":"RS256","kid":"x"*40,"typ":"JWT"}).encode())
+p=b(json.dumps({"iss":"https://accounts.google.com","azp":"1"*72,"aud":"1"*72,"sub":"1"*21,"nonce":"n"*43,"iat":1,"exp":3601,"jti":"j"*40}).encode())
+open('msg','wb').write(h+b'.'+p)
+subprocess.run('openssl dgst -sha256 -sign k.pem -out sig msg',shell=True,check=True)
+m=subprocess.check_output('openssl rsa -in k.pem -noout -modulus 2>/dev/null',shell=True,text=True).split('=')[1].strip()
+open('n','wb').write(bytes.fromhex(m)); os.remove('k.pem')
