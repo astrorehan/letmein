@@ -118,7 +118,7 @@ come from [OpenZeppelin](contracts/openzeppelin), unchanged.
 
 ## What is not done
 
-- **Mainnet and an outside audit.** We reviewed the security ourselves. Nobody outside the project has.
+- **Mainnet, and the outside audit that comes before it.** So far we reviewed the security ourselves.
 - **Real users.** No wallet has added it yet, and [the package](client/README.md) is not on npm.
 - **An alarm that finds you.** The site shows a request only while it is open. Every request is an event on chain, so a
   wallet can send its user a message without asking us.

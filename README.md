@@ -29,8 +29,7 @@ The vault holds 5,000 XLM on Stellar testnet.
 
 [![The old phone shows an alarm, "Someone is asking for this account", and a button to say no. On the new phone the key is still being cut](docs/story.jpg)](https://useletmein.xyz/#/demo)
 
-It runs on testnet with play money. We reviewed its security ourselves, but nobody outside the project has audited it, so
-don't put real money in it. Made for
+It runs on Stellar testnet with play money. Made for
 [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail).
 
 ## Who it is for
