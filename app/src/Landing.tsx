@@ -74,12 +74,12 @@ const CALLS: [string, string[]][] = [
   ["Thief", ["requests", "cancel"]],
 ];
 /** A wallet from that script, on Stellar. */
-const KIT_WALLET = "CA6QR7K4INRMOZROVBLBQLUANBIE47PC5BQYKL74IS3GMK2GU2XTORUD";
+const KIT_WALLET = "CDNJ3YYA5MRD4LSPD5JOTE5X7SM7H2Y4T3LK2NTYK6PRCWJA2XA7K4FX";
 
 const PROOFS: [string, string, string][] = [
   ["Google's signature is checked on chain, in 6.3% of one transaction's budget.", "Contract", "/tree/main/contracts/google-verifier"],
   ["257 of 257 public test signatures get the right answer.", "Test", "/tree/main/experiments/rsa-verify"],
-  ["We removed 47 safeguards, one at a time. A test caught every one.", "Tests", "#tests"],
+  ["We removed 88 safeguards, one at a time. A test caught every one.", "Tests", "#tests"],
   ["No server of ours is in between. Your browser talks to Stellar and to Google.", "Code", "/tree/main/app"],
 ];
 

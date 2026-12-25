@@ -175,7 +175,7 @@ function SpareKey({ spare, onChange, busy }: SpareProps) {
       checking.run("Checking", async () => {
         const { kid, sub } = readLogin(token);
         if (!(await app.knowsKey("google", kid))) {
-          throw new Error("Google changed its keys and we haven't posted the new one yet. Try again in an hour.");
+          throw new Error("Google changed its keys, and ours take a day to count. Try again later.");
         }
         onChange({ realm: "google", sub });
       }),
