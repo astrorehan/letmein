@@ -147,7 +147,7 @@ export function Home({ phone, open: { home, passkey, rule }, back }: Props) {
         <Tray icon={<Fingerprint size={30} />} title={home.name} tone="lacquer" cuts={cuts} className="key-card">
           <div className="key-card-money">
             <h1 className="balance money">
-              {seen ? inXlm(seen.balance, 2) : <span className="skeleton">100</span>} <small>XLM</small>
+              {seen ? inXlm(seen.balance, 2) : <span className="skeleton" aria-hidden="true">100</span>} <small>XLM</small>
             </h1>
             <button type="button" className="chip" onClick={moreMoney} disabled={gift.busy}>
               <Plus size={18} />

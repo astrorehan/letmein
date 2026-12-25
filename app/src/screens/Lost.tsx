@@ -180,7 +180,7 @@ function SpendNow({ home }: { home: Home }) {
             today.
           </>
         ) : (
-          <span className="skeleton">Your Google login can spend 10&nbsp;XLM more today.</span>
+          <span className="skeleton" aria-hidden="true">Your Google login can spend 10&nbsp;XLM more today.</span>
         )}
       </p>
       <PayForm
@@ -291,7 +291,7 @@ function Waiting({ phone, request }: { phone: Phone; request: Request }) {
   return (
     <NewKey cuts={cuts} done={Math.min(cuts.length - 0.02, part * cuts.length)}>
       <div className="waiting" role="timer">
-        <strong className="money">{left === undefined ? <span className="skeleton">0:00</span> : countdown(left)}</strong>
+        <strong className="money">{left === undefined ? <span className="skeleton" aria-hidden="true">0:00</span> : countdown(left)}</strong>
         <p>Your key is being cut. The other phone can still say no.</p>
       </div>
       {home.wait > 720 && <p className="hint">You can close this page and come back later.</p>}

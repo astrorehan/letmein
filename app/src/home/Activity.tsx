@@ -42,10 +42,10 @@ export function Activity({ home, diary, looking, onOlder }: Props) {
             <span className="disc" />
             <span className="row-text">
               <strong>
-                <span className="skeleton">Paid someone</span>
+                <span className="skeleton" aria-hidden="true">Paid someone</span>
               </strong>
               <small>
-                <span className="skeleton">a while ago</span>
+                <span className="skeleton" aria-hidden="true">a while ago</span>
               </small>
             </span>
           </li>

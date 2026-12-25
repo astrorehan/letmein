@@ -75,7 +75,7 @@ export function Keys({ home, cuts, practice, allowance, others, strange, step, o
               {google ? "Google" : "Practice"}
             </KeyTag>
           }
-          title={allowance ? `${xlm(allowance.limit)} a day` : <span className="skeleton">10&nbsp;XLM a day</span>}
+          title={allowance ? `${xlm(allowance.limit)} a day` : <span className="skeleton" aria-hidden="true">10&nbsp;XLM a day</span>}
           text={
             <>
               {allowance && allowance.left < allowance.limit && `${inXlm(allowance.left)} left today. `}

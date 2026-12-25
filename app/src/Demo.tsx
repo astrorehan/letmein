@@ -89,8 +89,21 @@ export function Demo() {
         </div>
         <div className="demo-phones" data-shown={shown}>
           <div className="demo-tabs" role="tablist" aria-label="Phones">
-            {(["old", "new"] as const).map((name) => (
-              <button type="button" role="tab" key={name} aria-selected={shown === name} onClick={() => setShown(name)}>
+            {(["old", "new"] as const).map((name, i, all) => (
+              <button
+                type="button"
+                role="tab"
+                key={name}
+                aria-selected={shown === name}
+                onClick={() => setShown(name)}
+                onKeyDown={(event) => {
+                  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                  event.preventDefault();
+                  const next = (i + (event.key === "ArrowRight" ? 1 : -1) + all.length) % all.length;
+                  setShown(all[next]);
+                  event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+                }}
+              >
                 <PhoneIcon size={20} />
                 {name === "old" ? "Old phone" : "New phone"}
               </button>

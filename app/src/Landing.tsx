@@ -262,6 +262,20 @@ function Rack() {
                 setPicked(true);
                 setAt(i);
               }}
+              onKeyDown={(event) => {
+                const step =
+                  event.key === "ArrowRight" || event.key === "ArrowDown"
+                    ? 1
+                    : event.key === "ArrowLeft" || event.key === "ArrowUp"
+                      ? -1
+                      : 0;
+                if (!step) return;
+                event.preventDefault();
+                const next = (i + step + WAYS.length) % WAYS.length;
+                setPicked(true);
+                setAt(next);
+                event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
+              }}
             >
               {tried.id === "passkey" ? (
                 <Fingerprint size={20} />
