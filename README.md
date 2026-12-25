@@ -259,11 +259,16 @@ account, verifier, guardian and key registry on 24 December 2026, and 41 in the 
 after they were rewritten the day after.
 
 The scripts use practice logins, because Google's can't be automated. On 24 December 2026 we went through the site by
-hand with a real Google account, in Chrome with passkeys in Bitwarden: we opened an account, paid 4 XLM with the Google
-login, asked for the account as a second phone and got it after the wait. That was on the contracts before these. On the
-ones of 25 December, nobody has paid or come back with a real Google login yet.
+hand with a real Google account, in Chrome with passkeys in Bitwarden: we [opened an account](https://stellar.expert/explorer/testnet/tx/f47b0517c6d13f57275da63a57e7e16bafac063c20d96a4821d35a9db041c74a),
+[paid 4 XLM](https://stellar.expert/explorer/testnet/tx/8e97f42924547226a6c74f45dbbc0f3ee7d78606837b0fc474a12836817e932f)
+with the Google login, [asked for the account](https://stellar.expert/explorer/testnet/tx/ecc03aef6aaac347532c094365b5a7b36912c7bb0a76a5cb7930780564d8fb2c)
+as a second phone and [got it after the wait](https://stellar.expert/explorer/testnet/tx/301e57ca6e95daa165ddbd20810e6cab726ea4262cb49fa58c9489c4a6d545d9).
+The payment and the request carry Google's real login token. It shows the tester's Google account ID, and is linked with
+their permission. That was on the contracts before these. On the ones of 25 December, nobody has paid or come back with
+a real Google login yet.
 
-Not tested yet: the site on a physical phone, and in Safari, which may ask for a tap more when an account is opened.
+On a physical phone, one account was opened by hand on 25 December, also on the contracts before these. Paying and coming
+back on one are not tested yet, and neither is Safari, which may ask for a tap more when an account is opened.
 
 ## Before real money
 

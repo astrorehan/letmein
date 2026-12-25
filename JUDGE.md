@@ -74,8 +74,10 @@ payment with it was charged 0.054 XLM on testnet.
 | **No server of ours is in between** | [vercel.json](vercel.json) lists the only addresses the page may ask: Stellar's testnet node, its faucet, and Google's list of keys |
 
 The phones and logins in these transactions are made up by the scripts below. A real Google login was tried by hand on
-the contracts before these: it [worked](README.md#tests), and it isn't linked here because it shows its owner's Google
-account ID.
+the contracts before these: it [paid 4 XLM](https://stellar.expert/explorer/testnet/tx/8e97f42924547226a6c74f45dbbc0f3ee7d78606837b0fc474a12836817e932f),
+[asked for the account](https://stellar.expert/explorer/testnet/tx/ecc03aef6aaac347532c094365b5a7b36912c7bb0a76a5cb7930780564d8fb2c)
+and [got it after the wait](https://stellar.expert/explorer/testnet/tx/301e57ca6e95daa165ddbd20810e6cab726ea4262cb49fa58c9489c4a6d545d9)
+([more](README.md#tests)). The first two show the tester's Google account ID, and are linked with their permission.
 
 ## What the contracts refuse
 
@@ -125,7 +127,8 @@ come from [OpenZeppelin](contracts/openzeppelin), unchanged.
   [ours](README.md#how-it-works), so you have to trust us with that.
 - **A real Google login on these contracts.** They replaced the first ones on 25 December. On those we did the whole path
   with one, by hand.
-- **A physical phone.** The site was tested in desktop browsers, at the sizes of phones.
+- **The whole path on a physical phone.** One account was opened on one, by hand. The rest was tested in desktop browsers,
+  at the sizes of phones.
 
 ## If something doesn't work
 
