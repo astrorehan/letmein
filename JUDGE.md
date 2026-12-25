@@ -57,7 +57,7 @@ payment with it was charged 0.054 XLM on testnet.
 | Criterion | Where to look |
 |---|---|
 | **Working product** | The path above, then `npm run break-in` and `npm run story` from a fresh clone. [Tests run on every push](https://github.com/astrorehan/letmein/actions/workflows/tests.yml) |
-| **Innovation** | A Soroban contract that checks Google's RSA signature itself, instead of a server or a proving service, and a login that is a spare key instead of the only one. [How it compares](README.md#what-is-new), and what it costs in privacy |
+| **Innovation** | A Soroban contract that checks Google's RSA signature itself, instead of a server or a zero-knowledge proof. The login is a spare key, not the only one. [How it compares](README.md#what-is-new), and what it costs in privacy |
 | **Market fit** | For wallets that sign with passkeys. Stellar's Smart Account Kit tells the wallets built on it to "[maintain recovery](https://github.com/stellar/smart-account-kit#readme)", and has no flow for it. LetMeIn [fits its wallets as they are](README.md#for-wallet-makers): one call adds it, and the kit goes on paying. Accounts share no data, so [they don't wait for each other](README.md#at-scale). No real user or wallet has it yet |
 | **Code quality** | 76 tests of the client and the site, 34 of the contracts, and [a test](app/e2e/story.ts) that uses the site in a real browser, with two phones, on testnet. [Safeguards](README.md#tests) in the contracts were removed or weakened one at a time, 88 times in all, and each time a test failed |
 
@@ -118,7 +118,7 @@ come from [OpenZeppelin](contracts/openzeppelin), unchanged.
 
 ## What is not done
 
-- **Mainnet and an audit.**
+- **Mainnet and an outside audit.** We reviewed the security ourselves. Nobody outside the project has.
 - **Real users.** No wallet has added it yet, and [the package](client/README.md) is not on npm.
 - **An alarm that finds you.** The site shows a request only while it is open. Every request is an event on chain, so a
   wallet can send its user a message without asking us.

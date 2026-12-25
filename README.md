@@ -29,7 +29,8 @@ The vault holds 5,000 XLM on Stellar testnet.
 
 [![The old phone shows an alarm, "Someone is asking for this account", and a button to say no. On the new phone the key is still being cut](docs/story.jpg)](https://useletmein.xyz/#/demo)
 
-It runs on testnet with play money. Nobody has audited it, so don't put real money in it. Made for
+It runs on testnet with play money. We reviewed its security ourselves, but nobody outside the project has audited it, so
+don't put real money in it. Made for
 [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail).
 
 ## Who it is for
@@ -47,17 +48,18 @@ LetMeIn is that missing part. It works as an account of its own, and
 
 ## What is new
 
-A contract on Stellar that reads a Google login by itself, and a login that has less power than the phone.
+A contract on Stellar that reads a Google login by itself. And that login has less power than the phone.
 
 | A way back in | Depends on | Someone who has your Google login gets |
 | --- | --- | --- |
 | A server that checks the login | The company that runs it | Everything |
 | A zero-knowledge proof of the login, like [zkLogin on Sui](https://docs.sui.io/sui-stack/zklogin-integration/integration-guide) or [Keyless on Aptos](https://aptos.dev/build/guides/aptos-keyless/other) | A proving service, and a service that keeps a secret for you. Without the secret, the account is gone | Everything, if the app [keeps the secret for you](https://blog.sui.io/zklogin-best-practices-considerations/) |
+| [Sesame](https://github.com/JayWebtech/sesame), also in this hackathon: a zero-knowledge proof, with a daily cap and a wait | Watchers who post the providers' public keys, and a service that keeps a secret for you | A small sum a day, and the rest only if nobody cancels during the wait |
 | Friends who vouch for you | Friends with accounts of their own | Nothing |
 | **LetMeIn** | A contract, and whoever posts Google's public keys to it: [us, for now](#before-real-money) | A small sum a day, and the rest only if your phone stays silent for the whole wait |
 
-It has a price: zkLogin keeps your Google account ID secret, and LetMeIn makes it public the first time you use the
-spare key.
+It has a price: zkLogin and Sesame keep your Google account ID off the chain, and LetMeIn makes it public the first time
+you use the spare key. In return, it needs no service that keeps a secret for you.
 
 The smart account, the waiting period and the daily limit are OpenZeppelin's, unchanged. New are the
 [contract that checks a login](contracts/google-verifier), for 6.3% of one transaction's budget, and a

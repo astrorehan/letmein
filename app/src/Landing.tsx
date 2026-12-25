@@ -102,7 +102,7 @@ const QUESTIONS: [string, string][] = [
   ],
   [
     "Is this real money?",
-    "No. This is Stellar's test network, and every account starts with 100\u00a0XLM of play money. Nobody has audited the contracts yet.",
+    "No. This is Stellar's test network, and every account starts with 100\u00a0XLM of play money. We reviewed the security ourselves, and an outside audit comes before real money.",
   ],
 ];
 

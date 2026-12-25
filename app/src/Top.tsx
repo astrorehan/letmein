@@ -82,7 +82,7 @@ export function Footer({ into }: { into?: { href: string; text: string } }) {
             <a href="/terms">Terms</a>
           </nav>
           <p>
-            Stellar testnet, play money, not audited. Made for{" "}
+            Stellar testnet, play money. Made for{" "}
             <a href="https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail">Stellar Hacks: Full Orbit</a>.
           </p>
         </div>
