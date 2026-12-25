@@ -29,7 +29,7 @@ git clone https://github.com/astrorehan/letmein && cd letmein && npm ci && npm r
 
 ```ts
 import { Keypair } from "@stellar/stellar-sdk";
-import { DAY, LetMeIn, Stellar, XLM, identityOf, testnet } from "letmein-stellar";
+import { DAY, LetMeIn, Stellar, XLM, address, identityOf, testnet, u32 } from "letmein-stellar";
 import { createPasskey, googleAccount, googleLogin, phoneWith } from "letmein-stellar/browser";
 
 const network = { ...testnet, google: myRealm };      // see "Google logins"
