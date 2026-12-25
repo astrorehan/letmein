@@ -119,7 +119,8 @@ come from [OpenZeppelin](contracts/openzeppelin), unchanged.
 ## What is not done
 
 - **Mainnet, and the outside audit that comes before it.** So far we reviewed the security ourselves.
-- **Real users.** No wallet has added it yet, and [the package](client/README.md) is not on npm.
+- **Real users.** No wallet has added it yet. [The package](https://www.npmjs.com/package/letmein-stellar) is on npm
+  since 25 December 2026.
 - **An alarm that finds you.** The site shows a request only while it is open. Every request is an event on chain, so a
   wallet can send its user a message without asking us.
 - **Google's keys from more than one party.** Google replaces them every few weeks, and a contract can't fetch them. A

@@ -160,10 +160,10 @@ Google shows your users the name of the app they sign in to. To make that yours,
 have the package make the two contracts that belong to it: `await letmein.newRealm(clientId)`. They run the same code as
 ours, use our copy of Google's keys, and nobody has power over them.
 
-The package is called `letmein-stellar`. [Its guide](client/README.md) has the whole path, from installing it to a new
-phone, and [an example](examples/first-account) of one page without a framework that runs with `npm run example`. It
-runs in a browser or in Node, needs only `@stellar/stellar-sdk`, and this site is built on it. It is not on npm yet:
-`npm pack -w client` makes the file to install.
+The package is [`letmein-stellar`](https://www.npmjs.com/package/letmein-stellar) on npm. [Its guide](client/README.md)
+has the whole path, from installing it to a new phone, and [an example](examples/first-account) of one page without a
+framework that runs with `npm run example`. It runs in a browser or in Node, needs only `@stellar/stellar-sdk`, and this
+site is built on it.
 
 ## At scale
 
