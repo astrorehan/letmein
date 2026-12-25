@@ -10,7 +10,7 @@ signature itself, so your app needs no server for it, and neither do we.
 
 It works in browsers and in Node 22.12 or newer, and draws nothing, so it fits any UI framework.
 
-> **Testnet only.** Nobody has audited the contracts or this package. Don't put real money in it.
+> **Testnet only.** Nobody outside the project has audited the contracts or this package. Don't put real money in it.
 
 ## Install
 
@@ -18,17 +18,11 @@ It works in browsers and in Node 22.12 or newer, and draws nothing, so it fits a
 npm install letmein-stellar @stellar/stellar-sdk
 ```
 
-If npm doesn't know it yet, pack it yourself and install the file:
+Want to see it working first? The [example](https://github.com/astrorehan/letmein/tree/main/examples/first-account)
+is one page without a framework, about 200 lines:
 
 ```sh
-git clone https://github.com/astrorehan/letmein && cd letmein && npm ci && npm pack -w client
-npm install ./path/to/letmein-stellar-0.1.0.tgz @stellar/stellar-sdk      # in your project
-```
-
-Or look at it working first. The [example](../examples/first-account) is one page without a framework, about 200 lines:
-
-```sh
-npm ci && npm run example      # in the letmein folder
+git clone https://github.com/astrorehan/letmein && cd letmein && npm ci && npm run example
 ```
 
 ## An account in your app
@@ -119,13 +113,14 @@ await letmein.addSpareKey(account, owner, { realm: "google", identity, dailyLimi
 const wallet = (await letmein.spareKeyOf(account))!;                            // later, on a new phone
 ```
 
-`wallet` then goes wherever `home` goes above. [any-wallet.ts](../scripts/any-wallet.ts) does all of it on testnet.
+`wallet` then goes wherever `home` goes above.
+[any-wallet.ts](https://github.com/astrorehan/letmein/blob/main/scripts/any-wallet.ts) does all of it on testnet.
 
 ## Google logins
 
 Google shows people the name of the app they sign in to, and sends them back only to addresses that app registered. So
 your app needs a client ID of its own, and two small contracts that belong to it. Nobody has power over them, and they
-use our copy of [Google's public keys](../README.md#how-it-works).
+use our copy of [Google's public keys](https://github.com/astrorehan/letmein#how-it-works).
 
 1. In [Google's console](https://console.cloud.google.com/auth/clients), make a client of the type "Web application".
    Under "Authorised redirect URIs", add the address of your front page, as in `https://notes.example/`.
