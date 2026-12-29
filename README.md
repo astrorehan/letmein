@@ -12,6 +12,7 @@
 LetMeIn is a Stellar account that opens with a passkey. Your Google login is the spare key: it brings you back on a new
 phone, but it can't empty the account. The contract checks Google's signature itself, so no server decides who gets in.
 
+- **[Watch the 48-second pitch](https://youtu.be/dfRzeqof6Eg)**: losing a phone, paying for a coffee, and stopping a thief.
 - **[Lose a phone](https://useletmein.xyz/#/demo)**: both phones on one page, on Stellar testnet. No wallet needed.
 - **[Break in](https://useletmein.xyz/#/break-in)**: 5,000 XLM, and seven keys that don't fit. The live contracts
   check every try.

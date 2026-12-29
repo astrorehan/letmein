@@ -15,6 +15,7 @@ the rest only after a wait that the owner can stop.** It is live on Stellar test
 | | |
 |---|---|
 | **Site** | https://useletmein.xyz/ (testnet, no sign-up) |
+| **Video** | [48-second pitch on YouTube](https://youtu.be/dfRzeqof6Eg) |
 | **On chain** | [The contract that checks Google logins](https://stellar.expert/explorer/testnet/contract/CDUU64ROD5B2NNCP7SNSL2LC3ODU2IJHNAYN5MMU366ZELOWLLZIGHPX) · [The vault](https://stellar.expert/explorer/testnet/contract/CBYQJBXNTFWO6WQ64ZEPSVZJSLAGZAFV2BYKJZWXH2V5YFEY327WVAU6) · [A wallet from Stellar's own kit, with our spare key](https://stellar.expert/explorer/testnet/contract/CDNJ3YYA5MRD4LSPD5JOTE5X7SM7H2Y4T3LK2NTYK6PRCWJA2XA7K4FX) · [Every address](deployments/testnet.json) |
 | **The code that checks Google** | [token.rs](contracts/google-verifier/src/token.rs) reads the login, and [rsa.rs](contracts/google-verifier/src/rsa.rs) checks the signature: 278 lines together, comments included |
 | **For wallet makers** | [How to give your wallet a spare key](README.md#for-wallet-makers) |
