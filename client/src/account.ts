@@ -250,6 +250,30 @@ export class LetMeIn {
       const [guardian] = guardians;
       return { realm, account, guardian, identity, wait, rules: { recovery: recovery.id, dailyLimit: limit.id } };
     }
+    if (!recovery) return undefined;
+    // Daily spending may have been turned off while recovery is still active.
+    const terms = await this.stellar.read(recoveryPolicy, "get_config", [u32(recovery.id), address(account)]);
+    const [guardian]: string[] = terms.guardians;
+    if (!guardian) return undefined;
+    const setup = await unlessRefused(this.stellar.read(guardian, "setup"));
+    const realm = (["google", "practice"] as const).find((r) => this.network[r].verifier === setup?.verifier);
+    if (!realm || !setup?.identity) return undefined;
+    return {
+      realm,
+      account,
+      guardian,
+      identity: setup.identity,
+      wait: terms.delay_ledgers,
+      rules: { recovery: recovery.id, dailyLimit: DAILY_LIMIT_RULE },
+    };
+  }
+
+  /** Which of the two spare-key rules are still active on the account. */
+  async spareKeyRules(home: Account): Promise<{ recovery?: number; dailyLimit?: number }> {
+    const rules = await this.#everyRule(home.account);
+    const recovery = rules.find((rule) => this.#isRecoveryRule(home, rule))?.id;
+    const dailyLimit = rules.find((rule) => this.#isDailyLimitRule(home, rule))?.id;
+    return { recovery, dailyLimit };
   }
 
   /**
@@ -369,10 +393,11 @@ export class LetMeIn {
    * pause: the guardian refuses with error 3, so a thief can't ask again and again until the owner misses one.
    */
   async asksFrom(home: Account): Promise<{ readyAt: number; ledger: number }> {
-    const [readyAt, { sequence: ledger }] = await Promise.all([
-      this.epoch(home).then((epoch) => this.stellar.read(home.guardian, "asks_from", [u32(epoch)])),
+    const [epoch, { sequence: ledger }] = await Promise.all([
+      unlessRefused(this.epoch(home)),
       patiently(() => this.stellar.server.getLatestLedger()),
     ]);
+    const readyAt = epoch === undefined ? 0 : await this.stellar.read(home.guardian, "asks_from", [u32(epoch)]);
     return { readyAt, ledger };
   }
 
@@ -421,7 +446,8 @@ export class LetMeIn {
    */
   async requests(home: Account, before?: Requests): Promise<Requests> {
     const { latestLedger, oldestLedger } = await patiently(() => this.stellar.server.getHealth());
-    const epoch = await this.epoch(home);
+    const epoch = await unlessRefused(this.epoch(home));
+    if (epoch === undefined) return { waiting: [], next: latestLedger + 1, ledger: latestLedger };
     const topics = [symbol("recovery_quorum_reached"), address(home.account), u32(rulesOf(home).recovery)];
     const contractIds = [this.network.recoveryPolicy];
     const filters = [{ type: "contract" as const, contractIds, topics: [topics.map((t) => t.toXdr("base64"))] }];
@@ -557,15 +583,33 @@ export class LetMeIn {
   }
 
   /** Whether a rule is one of the two for the spare key, and still as it was. */
-  #isForSpareKey(home: Account, { id, context_type: [, contract], signers, policies }: Told): boolean {
-    const { recoveryPolicy, limitPolicy, token } = this.network;
-    const { recovery, dailyLimit } = rulesOf(home);
-    if (id === recovery) {
-      return contract === home.account && signers.length === 0 && policies.join() === recoveryPolicy;
-    }
+  #isForSpareKey(home: Account, rule: Told): boolean {
+    return this.#isRecoveryRule(home, rule) || this.#isDailyLimitRule(home, rule);
+  }
+
+  #isRecoveryRule(home: Account, { id, context_type: [, contract], signers, policies }: Told): boolean {
+    const { recoveryPolicy } = this.network;
+    return id === rulesOf(home).recovery && contract === home.account && signers.length === 0 && policies.join() === recoveryPolicy;
+  }
+
+  #isDailyLimitRule(home: Account, { id, context_type: [, contract], signers, policies }: Told): boolean {
+    const { limitPolicy, token } = this.network;
     const [signer, ...more] = signers;
     const isOwners = more.length === 0 && signer?.[1] === this.realm(home).verifier && same(signer[2], home.identity);
-    return id === dailyLimit && contract === token && isOwners && policies.join() === limitPolicy;
+    return id === rulesOf(home).dailyLimit && contract === token && isOwners && policies.join() === limitPolicy;
+  }
+
+  /** Adds another phone's passkey to the account, approved by one that is already in. */
+  async addPhone(home: Account, phone: Uint8Array, approve: Approve): Promise<{ hash: string; rule: number }> {
+    const args = [
+      list([symbol("Default")]),
+      xdr.ScVal.scvString("passkey"),
+      xdr.ScVal.scvVoid(),
+      list([external(this.network.passkeyVerifier, phone)]),
+      xdr.ScVal.scvMap([]),
+    ];
+    const { hash, value } = await this.stellar.send(home.account, "add_context_rule", args, approve);
+    return { hash, rule: value.id };
   }
 
   /** Takes a phone, or a strange rule, out of the account. */

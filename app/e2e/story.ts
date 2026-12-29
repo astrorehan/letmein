@@ -209,13 +209,33 @@ try {
   await says(fresh, "A phone was locked out");
   await look(fresh, "16-home-again");
 
-  step("finds the account again with only the passkey");
+  step("adds a backup passkey, manages the spare key, and signs out");
+  await click(fresh, "Add a passkey");
+  await click(fresh, "Create backup passkey");
+  await click(fresh, "Approve with this phone");
+  await says(fresh, "Backup passkey added.");
+  await says(fresh, "Another phone");
+  await click(fresh, "Manage");
+  await click(fresh, /^Turn off$/);
+  await says(fresh, "Daily spare-key spending turned off.");
+  await click(fresh, "Close");
+  await says(fresh, "Daily spending off");
+  await click(fresh, "Sign out");
+  await fresh.getByRole("dialog").getByRole("button", { name: /^Sign out$/ }).click();
+  await says(fresh, "Lose your phone, not your money.");
+
+  step("finds a wallet by contract address, and signs back in with only the passkey");
+  await fresh.evaluate(() => {
+    location.hash = "#/lost";
+  });
+  await fresh.getByLabel("Name or wallet address").fill("CDNJ3YYA5MRD4LSPD5JOTE5X7SM7H2Y4T3LK2NTYK6PRCWJA2XA7K4FX");
+  await click(fresh, "Find it");
+  await says(fresh, "Get CDNJ…K4FX back");
   await fresh.evaluate((name) => {
-    for (const key of Object.keys(localStorage)) if (key.endsWith("/phone/2")) localStorage.removeItem(key);
     location.hash = `#/lost/${name}`;
   }, name);
-  await fresh.reload();
   await says(fresh, `Get ${name} back`);
+  await says(fresh, "Daily spending with the spare key was turned off for this account.");
   await click(fresh, "My passkey is on this phone already");
   await has(fresh, "63.5");
 
@@ -258,7 +278,7 @@ try {
   const signIn = `Sign in as ${name}-3`;
   await first.getByRole("link", { name: "Open an account" }).click();
   await first.getByLabel("Name").fill(`${name}-3`);
-  await press(first, "Or try it with a practice login");
+  await press(first, "Use a practice login");
   await press(first, "Create a passkey");
   await first.getByRole("heading", { name: "100 XLM" }).waitFor();
   await look(story, "20-story");

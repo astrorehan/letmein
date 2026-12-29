@@ -177,3 +177,22 @@ test("speaks to the rules by the numbers they have on that account", async () =>
   await app.cancel(account, app.withPhone(account, 3, { key: key(1), sign: async (digest) => digest }));
   assert.deepEqual([number("cancel", 0), number("cancel", -1)], [5, [3]]);
 });
+
+test("reports which spare-key rules are still active, and adds another phone", async () => {
+  assert.deepEqual(await networkWith({ 0: phone(0), 1: recovery, 2: dailyLimit }).spareKeyRules(home), {
+    recovery: 1,
+    dailyLimit: 2,
+  });
+  assert.deepEqual(await networkWith({ 0: phone(0), 1: recovery }).spareKeyRules(home), {
+    recovery: 1,
+    dailyLimit: undefined,
+  });
+  assert.deepEqual(await networkWith({ 0: phone(0) }).spareKeyRules(home), {
+    recovery: undefined,
+    dailyLimit: undefined,
+  });
+
+  const { app, rules } = strangeAccount();
+  const { rule } = await app.addPhone(home, key(9), "the owner" as never);
+  assert.deepEqual(rules[rule], phone(9));
+});

@@ -17,7 +17,7 @@ await card.goto(server.resolvedUrls!.local[0]);
 await card.addStyleTag({
   content: `
     :root { --top: 124px }
-    .top nav, .top .button, .hero .lead, .hero .actions, .rack-bar, .cap text, body::after { display: none !important }
+    .top nav, .top .button, .hero .lead, .hero .actions, .hero-demo, .rack-bar, .cap text, body::after { display: none !important }
     .hero-grid, .top { padding-inline: 70px; max-width: none }
     .top .wordmark { height: 42px }
     .hero { height: 630px }
@@ -66,7 +66,7 @@ const pay = async (on: FrameLocator, amount: string) => {
 const name = `ada-${100 + Math.floor(Math.random() * 900)}`;
 await old.getByRole("link", { name: "Open an account" }).click();
 await old.getByLabel("Name").fill(name);
-await press(old, "Or try it with a practice login");
+await press(old, "Use a practice login");
 await press(old, "Create a passkey");
 await press(old, "Pay");
 await pay(old, "3.5");

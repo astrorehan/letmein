@@ -103,7 +103,15 @@ function Ask({ realm, name, what, public: written, action, resolve, reject }: As
           </Action>
         </div>
       )}
-      {google.waiting && <p className="hint">Waiting for you in Google's window.</p>}
+      {google.waiting && (
+        <p className="hint">
+          Waiting for you in Google's window. Closed it, or in an in-app browser? Try again, or open this page in Chrome
+          or Safari.{" "}
+          <button type="button" className="link" onClick={() => reject(new Error("Cancelled."))}>
+            Cancel
+          </button>
+        </p>
+      )}
       {google.problem && <Problem>{google.problem}</Problem>}
       <p className="note">
         <Info size={20} />

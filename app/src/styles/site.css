@@ -33,6 +33,13 @@
   max-width: 20.5em;
   color: var(--rose-200);
 }
+.hero-demo {
+  color: var(--rose-100);
+  font-size: 1rem;
+}
+.hero-demo:hover {
+  color: #fff;
+}
 .rack {
   display: grid;
   gap: 0.75rem;

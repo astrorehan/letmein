@@ -32,13 +32,23 @@ export function useTask(explain: (error: unknown) => string = (e) => (e instance
   return { step, error, busy: step !== undefined, run, clear: () => setError(undefined) };
 }
 
+export interface Live<T> {
+  data?: T;
+  error?: unknown;
+  loading: boolean;
+  retry(): void;
+}
+
 /**
  * Asks again every `ms`, and at once when `key` changes. How long to wait may depend on the last answer. Keeps that
- * answer when a question fails. A page nobody is looking at asks four times less often, and catches up as soon as it is
- * seen again.
+ * answer when a question fails, and surfaces the error so the page never goes quiet silently. A page nobody is looking
+ * at asks four times less often, and catches up as soon as it is seen again.
  */
-export function usePoll<T>(ask: () => Promise<T>, ms: number | ((answer?: T) => number), key: unknown) {
-  const [answer, setAnswer] = useState<T>();
+export function useLive<T>(ask: () => Promise<T>, ms: number | ((answer?: T) => number), key: unknown): Live<T> {
+  const [data, setData] = useState<T>();
+  const [error, setError] = useState<unknown>();
+  const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
   const latest = useRef({ ask, ms });
   latest.current = { ask, ms };
   useEffect(() => {
@@ -46,16 +56,22 @@ export function usePoll<T>(ask: () => Promise<T>, ms: number | ((answer?: T) => 
     let gone = false;
     let asking = false;
     let last: T | undefined;
+    setLoading(true);
     const again = async () => {
       clearTimeout(timer);
       asking = true;
       try {
         last = await latest.current.ask();
-        if (!gone) setAnswer(last);
+        if (!gone) {
+          setData(last);
+          setError(undefined);
+        }
       } catch (e) {
         console.warn(e);
+        if (!gone) setError(e);
       }
       asking = false;
+      if (!gone) setLoading(false);
       const { ms } = latest.current;
       const pause = typeof ms === "number" ? ms : ms(last);
       if (!gone) timer = setTimeout(again, document.hidden ? pause * 4 : pause);
@@ -70,9 +86,13 @@ export function usePoll<T>(ask: () => Promise<T>, ms: number | ((answer?: T) => 
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", seen);
     };
-  }, [key]);
-  return answer;
+  }, [key, attempt]);
+  return { data, error, loading, retry: () => setAttempt((n) => n + 1) };
 }
+
+/** Same as `useLive`, when only the last good answer is needed. */
+export const usePoll = <T,>(ask: () => Promise<T>, ms: number | ((answer?: T) => number), key: unknown) =>
+  useLive(ask, ms, key).data;
 
 /**
  * Looks something up once the person stops typing. The answer always belongs to the question as it is now, and there is

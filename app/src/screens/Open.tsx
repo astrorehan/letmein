@@ -1,9 +1,11 @@
 import { XLM, base64url, identityOf, readLogin } from "letmein-stellar";
 import { phoneWith } from "letmein-stellar/browser";
+import { same } from "letmein-stellar/bytes";
 import { type ReactNode, useEffect, useState } from "react";
 import { practiceOwner, useGoogleWindow } from "../GoogleSheet.tsx";
 import { Check, Fingerprint, GoogleMark, Person } from "../icons.tsx";
 import { app, isName, playMoney, warmUp } from "../lib/chain.ts";
+import { EMBEDDED } from "../lib/device.ts";
 import { useWork } from "../lib/errors.ts";
 import { network } from "../lib/network.ts";
 import { tell } from "../lib/story.ts";
@@ -11,7 +13,7 @@ import { WAITS, inWords } from "../lib/time.ts";
 import { Bench } from "../lock/Key.tsx";
 import { cutsOf } from "../lock/geometry.ts";
 import { useGlide } from "../lock/slide.ts";
-import { PracticeKeyLink } from "../PasskeyLink.tsx";
+import { PasskeyLink, PracticeKeyLink } from "../PasskeyLink.tsx";
 import { Action, Field, GoogleButton, Problem, Segments, reducedMotion, useLookup } from "../ui.tsx";
 import type { Phone } from "../Wallet.tsx";
 
@@ -22,7 +24,7 @@ const LIMITS: [number, string][] = [
 ];
 
 /** The Google account that is the spare key. The practice one belongs to whoever has the account's name. */
-type Spare = { realm: "google"; sub: string } | { realm: "practice" };
+type Spare = { realm: "google"; sub: string; keyPending?: boolean } | { realm: "practice" };
 
 /** The shortest wait: long enough to see how it works, too short to stop a thief. Only practice accounts may have it. */
 const [[TRIAL]] = WAITS;
@@ -44,27 +46,52 @@ export function Open({ phone, next }: { phone: Phone; next: string }) {
   const [opened, setOpened] = useState(false);
 
   const { answer: homes, looking } = useLookup(isName(name) ? name : undefined, (n) => app.findAll(n));
+  const payTarget = next.startsWith("#/pay/") ? next.split("/")[2] : undefined;
+  const { answer: payHomes } = useLookup(payTarget && isName(payTarget) ? payTarget : undefined, (n) => app.findAll(n), 0);
   // Each realm has names of its own.
-  const realm = spare?.realm ?? "google";
+  const realm = spare?.realm ?? (EMBEDDED ? "practice" : "google");
   const taken = homes?.some((home) => home.realm === realm);
   const waits = WAITS.filter(([ledgers]) => ledgers >= network[realm].shortestWait);
   const wait = chosenWait && chosenWait >= network[realm].shortestWait ? chosenWait : USUAL[realm];
   const named = isName(name) && taken !== true;
   const busy = opening.busy || opened;
+  const currentIdentity =
+    spare && isName(name)
+      ? identityOf(network[spare.realm].clientId, spare.realm === "google" ? spare.sub : practiceOwner(name))
+      : undefined;
+  const hasSavedPasskey =
+    !!currentIdentity &&
+    phone.memory.unused?.name === name &&
+    same(phone.memory.unused.identity, currentIdentity);
+  const payRealmMismatch =
+    payTarget &&
+    payHomes?.length === 1 &&
+    spare &&
+    spare.realm !== payHomes[0].realm
+      ? payHomes[0].realm
+      : undefined;
 
   function open(practice = false) {
     if (!spare || !named) return;
     const sub = spare.realm === "google" ? spare.sub : practiceOwner(name);
     const identity = identityOf(network[realm].clientId, sub);
-    opening.run(practice ? CUTTING : SAVING, async (say) => {
+    const reused = phone.memory.unused?.name === name && same(phone.memory.unused.identity, identity);
+    opening.run(practice ? CUTTING : reused ? SIGNING : SAVING, async (say) => {
       const passkey = await phone.passkeyFor(name, identity, practice);
       const { key, sign } = phoneWith(passkey);
-      const signsOnce = async (opening: Uint8Array) => {
+      const signsOnce = async (openingBytes: Uint8Array) => {
         if (!practice) say(SIGNING);
-        const proof = await sign(opening);
-        say(CUTTING);
-        await warmUp();
-        return proof;
+        try {
+          const proof = await sign(openingBytes);
+          say(CUTTING);
+          await warmUp();
+          return proof;
+        } catch (error) {
+          if (!practice && !reused && error instanceof DOMException && (error.name === "NotAllowedError" || error.name === "AbortError")) {
+            throw new Error("Your passkey is saved, but the browser blocked the second prompt. Press the button once more to sign with it.");
+          }
+          throw error;
+        }
       };
       const { home } = await app.open(name, { key, sign: signsOnce }, { realm, identity, dailyLimit: BigInt(limit) * XLM, wait });
       phone.save({ key: { home, passkey, rule: 0 } });
@@ -76,6 +103,7 @@ export function Open({ phone, next }: { phone: Phone; next: string }) {
     });
   }
 
+  const existing = phone.memory.key;
   return (
     <main className="room bench-room">
       <h1>Open an account</h1>
@@ -87,6 +115,17 @@ export function Open({ phone, next }: { phone: Phone; next: string }) {
           open();
         }}
       >
+        {existing && !opened && (
+          <div className="open-existing">
+            <Problem>
+              You are signed in as <b>{existing.home.name}</b>. Opening a new account signs out of it on this browser
+              {existing.passkey.secret ? " and deletes its browser-only practice key" : ""}.{" "}
+              <a href="#/home" className="link">
+                Back to {existing.home.name}
+              </a>
+            </Problem>
+          </div>
+        )}
         <Cap at={1} done={named && taken === false}>
           <Field
             label="Name"
@@ -118,11 +157,17 @@ export function Open({ phone, next }: { phone: Phone; next: string }) {
         </Cap>
         <Cap at={2} done={!!spare} label="Spare key">
           <SpareKey spare={spare} onChange={setSpare} busy={busy} />
+          {payRealmMismatch && (
+            <p className="hint">
+              <b>{payTarget}</b> uses {payRealmMismatch === "google" ? "a Google account" : "a practice login"}. Pick
+              the same kind to pay by name.
+            </p>
+          )}
           <Powers {...{ limit, setLimit, wait, setWait, waits, busy }} />
         </Cap>
         <Cap at={3} done={opened} label="Everyday key">
           <Action className="wide" signs="passkey" step={opened ? "Going in" : opening.step} disabled={!spare || !named}>
-            Create a passkey
+            {hasSavedPasskey ? "Sign with your passkey" : "Create a passkey"}
           </Action>
           <p className="hint">
             {opening.step === SAVING
@@ -134,6 +179,11 @@ export function Open({ phone, next }: { phone: Phone; next: string }) {
                 : "Your face, finger or PIN. It opens the account on this phone."}
           </p>
           {opening.error && <Problem>{opening.error}</Problem>}
+          {opening.error?.includes("already") && (
+            <PasskeyLink phone={phone} next={next}>
+              Opened it just now? Sign in with your passkey
+            </PasskeyLink>
+          )}
           {!busy && (
             <PracticeKeyLink {...{ phone, name }} error={opening.error} disabled={!spare || !named} onUse={() => open(true)} />
           )}
@@ -174,26 +224,55 @@ function SpareKey({ spare, onChange, busy }: SpareProps) {
     google.signIn(nonce, (token) =>
       checking.run("Checking", async () => {
         const { kid, sub } = readLogin(token);
-        if (!(await app.knowsKey("google", kid))) {
-          throw new Error("Google changed its keys, and ours take a day to count. Try again later.");
-        }
-        onChange({ realm: "google", sub });
+        const keyPending = !(await app.knowsKey("google", kid));
+        onChange({ realm: "google", sub, keyPending });
       }),
     );
   }
 
   if (spare) {
     return (
-      <div className="chosen">
-        {spare.realm === "google" ? <GoogleMark size={22} /> : <Person size={22} />}
-        <strong>{spare.realm === "google" ? "Your Google account" : "A practice login"}</strong>
-        <button type="button" className="link" onClick={() => onChange(undefined)} disabled={busy}>
-          Change
-        </button>
-      </div>
+      <>
+        <div className="chosen">
+          {spare.realm === "google" ? <GoogleMark size={22} /> : <Person size={22} />}
+          <strong>{spare.realm === "google" ? "Your Google account" : "A practice login"}</strong>
+          <button type="button" className="link" onClick={() => onChange(undefined)} disabled={busy}>
+            Change
+          </button>
+        </div>
+        {spare.realm === "google" && spare.keyPending && (
+          <p className="hint">
+            Google rotated its signing key recently. You can open the account and use your passkey right away; Google
+            recovery will work after the 24-hour key delay.
+          </p>
+        )}
+        {EMBEDDED && spare.realm === "google" && (
+          <p className="hint">
+            A real Google account waits at least a day, so it will not fit this four-minute walkthrough.
+          </p>
+        )}
+      </>
     );
   }
   const problem = google.problem ?? checking.error;
+  if (EMBEDDED) {
+    return (
+      <>
+        <Action
+          type="button"
+          className="wide"
+          icon={<Person size={22} />}
+          onClick={() => onChange({ realm: "practice" })}
+        >
+          Use a practice login
+        </Action>
+        <button type="button" className="link subtle" onClick={signIn} disabled={!!checking.step}>
+          {checking.step ?? (google.waiting ? "Open Google again" : "Or use my real Google account (waits 1+ days)")}
+        </button>
+        {problem && <Problem>{problem}</Problem>}
+      </>
+    );
+  }
   return (
     <>
       <GoogleButton className="wide" onClick={signIn} step={checking.step}>

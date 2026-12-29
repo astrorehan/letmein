@@ -18,6 +18,7 @@
     "story": "node scripts/story.ts",
     "any-wallet": "node scripts/any-wallet.ts",
     "keep": "node scripts/keep.ts",
+    "stats": "node scripts/stats.ts",
     "try-package": "node scripts/try-package.ts",
     "post-keys": "node scripts/post-keys.ts",
     "test": "npm run -s build -w client && node --test",

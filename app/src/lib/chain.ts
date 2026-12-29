@@ -48,6 +48,7 @@ export async function playMoney(home: Home, value = WELCOME_GIFT) {
 }
 
 export { isName };
+export const isContract = (text: string) => StrKey.isValidContract(text);
 export const isAddress = (text: string) => StrKey.isValidContract(text) || StrKey.isValidEd25519PublicKey(text);
 
 /** The account with this name in one realm. Its address is remembered, so the history can say the name later. */
@@ -73,10 +74,10 @@ function learnName(account: string, name: string) {
   stored(NAMES, JSON.stringify(known));
 }
 
-/** Someone this phone paid before, and the café. It is always there, so nobody has to know someone first. */
-export const familiarNames = (except: string) => {
+/** Someone this phone paid before, plus the café for practice and walkthrough accounts. */
+export const familiarNames = (except: string, includeCafe = true) => {
   const names = Object.values(known).filter((name) => isName(name) && name !== except && name !== "cafe");
-  return [...names.slice(-1), "cafe"];
+  return includeCafe ? [...names.slice(-1), "cafe"] : names.slice(-2);
 };
 
 export const short = (account: string) => `${account.slice(0, 4)}…${account.slice(-4)}`;

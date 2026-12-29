@@ -44,7 +44,19 @@ Stellar's Smart Account Kit tells the wallets built on it to
 one: of 919 Full Orbit projects whose README we could read on 24 December 2026, 118 mention passkeys.
 
 LetMeIn is that missing part. It works as an account of its own, and
-[as a spare key for a wallet that exists](#for-wallet-makers).
+[as a spare key for a wallet that exists](#for-wallet-makers). We also use it in
+[Orrery](https://useorrery.xyz/), our other project for this hackathon, as the passkey owner for shared treasuries (no
+third-party wallet has added it yet).
+
+## Verification at a glance
+
+| Check | Result | How to run |
+| --- | --- | --- |
+| Live vault refusals & latency | 6 of 6 refused · median 590 ms, worst 693 ms (29 Dec) | `npm run break-in` · `npm run stats` |
+| Contract tests | 34 tests (including 257/257 Wycheproof vectors, `serde_json` & `num-bigint` property tests, wasm budget) | `cargo test --workspace` |
+| Safeguard (mutation) checks | 88 of 88 caught by tests (47 + 41 after rewrite) | See [Tests](#tests) |
+| Client & site tests | 78 unit tests + live 2-phone browser E2E on testnet | `npm test` · `npm run build && npm run e2e` |
+| Dual-poster key sync (25–29 Dec) | 127 server runs (0 failed) · 19 GitHub Actions runs (19/19 passed) · 0 false keys · 90-day TTL extended | `npm run stats` · `npm run keep` |
 
 ## What is new
 
@@ -73,7 +85,8 @@ You use the account with a passkey. If the phone is gone, you sign in with Googl
 1. **Right away,** you can spend up to a small daily limit you chose earlier.
 2. **After a waiting period,** the new phone gets the full account.
 3. **During the wait,** the old phone, if you still have it, can cancel. Then nobody can ask again until two waits
-   after the last request, so a thief can't keep asking until you miss one.
+   after the last request, so a thief can't keep asking until you miss one. From the home screen you can also add a
+   backup passkey directly, or turn off Google daily spending and recovery if your Google account is compromised.
 
 So a stolen Google account gets the daily limit, and the rest has to survive a wait the owner can cancel. Each
 Google login approves one action: its `nonce` is the hash of that action, so the same login can't be used for anything
@@ -183,9 +196,10 @@ on testnet. The shared contracts need about 120 XLM of rent for 90 days, however
 
 ## Try it
 
-On the site, open an account and choose **Pretend this phone is lost**. A second window acts as the new phone, with its
-own memory and its own passkey. Or let [Lose a phone](https://useletmein.xyz/#/demo) show you both phones side by
-side, and what to do next.
+On the site, open an account and use **Your keys** to add a backup passkey, manage or turn off your spare key, sign out,
+or choose **Pretend this phone is lost** to open a second window as a new phone. On **I lost my phone**, you can look
+up either a LetMeIn name or any Smart Account Kit contract address (`C…`). Or let
+[Lose a phone](https://useletmein.xyz/#/demo) show you both phones side by side, and what to do next.
 
 - **A practice login** works without a Google account. It has contracts of its own, and its signing key is
   [public](client/src/google.ts), so anyone can sign in as anyone. The path through the contracts is the same.
@@ -234,7 +248,8 @@ expected reason. The shared contracts are listed in [deployments/testnet.json](d
 ## Tests
 
 ```sh
-npm test                        # the client and the site's own logic, without a network
+npm test                        # 78 unit tests for the client and the site, without a network
+npm run stats                   # live Google keys, contract TTLs, and measured break-in latency on testnet
 npm run build && npm run e2e    # the site in a real browser, with two phones, on testnet; needs Chromium
 ```
 

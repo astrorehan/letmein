@@ -2,6 +2,7 @@ import type { Approve, Home } from "letmein-stellar";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { Check, Person } from "./icons.tsx";
 import { app, familiarNames, isAddress, isName, nameOf, payee, short } from "./lib/chain.ts";
+import { EMBEDDED } from "./lib/device.ts";
 import { useWork } from "./lib/errors.ts";
 import { fromXlm, xlm } from "./lib/money.ts";
 import { txUrl } from "./lib/network.ts";
@@ -121,7 +122,7 @@ export function PayForm({ home, signs, approve, most, onPaid, ...given }: Props)
         }}
         placeholder="Name or address"
         icon={<Person size={20} />}
-        unit={!to && <Suggestions except={home.name} onPick={setTo} />}
+        unit={!to && <Suggestions except={home.name} includeCafe={EMBEDDED || home.realm === "practice"} onPick={setTo} />}
         status={status ?? ""}
         tone={person.address ? "ok" : person.wrong ? "no" : undefined}
         required
@@ -147,7 +148,7 @@ export function PayForm({ home, signs, approve, most, onPaid, ...given }: Props)
         className="wide"
         {...LOOKS[signs]}
         step={step}
-        disabled={!person.address || !amount}
+        disabled={!person.address || !amount || (tooMuch && signs !== "practice")}
       >
         {amount && person.address ? `Pay ${xlm(amount)}` : "Pay"}
       </Action>
@@ -156,10 +157,20 @@ export function PayForm({ home, signs, approve, most, onPaid, ...given }: Props)
   );
 }
 
-function Suggestions({ except, onPick }: { except: string; onPick(name: string): void }) {
+function Suggestions({
+  except,
+  includeCafe,
+  onPick,
+}: {
+  except: string;
+  includeCafe: boolean;
+  onPick(name: string): void;
+}) {
+  const names = familiarNames(except, includeCafe);
+  if (!names.length) return null;
   return (
     <span className="suggestions">
-      {familiarNames(except).map((name) => (
+      {names.map((name) => (
         <button type="button" className="chip" key={name} onClick={() => onPick(name)}>
           {name}
         </button>

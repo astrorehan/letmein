@@ -1,6 +1,6 @@
 import type { Home, Requests } from "letmein-stellar";
 import { useEffect, useRef, useState } from "react";
-import { usePoll } from "../ui.tsx";
+import { useLive } from "../ui.tsx";
 import { app, stellar } from "./chain.ts";
 import { stored } from "./device.ts";
 import { type Diary, merge, read, write } from "./diary.ts";
@@ -86,12 +86,12 @@ export function useDiary(home: Home, ledger?: number) {
 /** Phones that are asking for the account now. This is the alarm, so it never waits for anything else. */
 export function useRequests(home: Home, changes: number) {
   const last = useRef<Requests>(undefined);
-  return usePoll(
+  return useLive(
     async () => {
       last.current = await app.requests(home, last.current);
       return last.current;
     },
     5000,
-    changes,
+    `${home.account} ${changes}`,
   );
 }

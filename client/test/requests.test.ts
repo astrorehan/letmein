@@ -77,3 +77,22 @@ test("the next look is only at what is new, and forgets nothing", async () => {
   assert.deepEqual(looks, [[LATEST + 1, LATEST + 4]]);
   assert.deepEqual(second.waiting.map((w) => w.readyAt), [1_100_012, LATEST + 14]);
 });
+
+test("reports no requests when recovery was turned off", async () => {
+  const { Refused } = await import("../src/index.ts");
+  const server = {
+    getHealth: async () => ({ oldestLedger: OLDEST, latestLedger: LATEST }),
+    getLatestLedger: async () => ({ sequence: LATEST }),
+  };
+  const app = new LetMeIn(
+    {
+      server,
+      read: async () => {
+        throw new Refused("no recovery config");
+      },
+    } as unknown as Stellar,
+    network,
+  );
+  assert.deepEqual(await app.requests(home), { waiting: [], next: LATEST + 1, ledger: LATEST });
+  assert.deepEqual(await app.asksFrom(home), { readyAt: 0, ledger: LATEST });
+});

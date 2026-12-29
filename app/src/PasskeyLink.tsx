@@ -8,7 +8,15 @@ import { Problem } from "./ui.tsx";
 import type { Phone } from "./Wallet.tsx";
 
 /** The way in for a passkey that is already on this phone, because a password manager brought it along. */
-export function PasskeyLink({ phone, children = "I have a passkey here" }: { phone: Phone; children?: string }) {
+export function PasskeyLink({
+  phone,
+  next = "#/home",
+  children = "I have a passkey here",
+}: {
+  phone: Phone;
+  next?: string;
+  children?: string;
+}) {
   const { step, error, run } = useWork();
 
   const comeIn = () =>
@@ -16,7 +24,7 @@ export function PasskeyLink({ phone, children = "I have a passkey here" }: { pho
       const key = await signIn(app);
       phone.save({ key });
       tell("came-in", key.home.name);
-      location.hash = "#/home";
+      location.hash = next;
     });
 
   return (

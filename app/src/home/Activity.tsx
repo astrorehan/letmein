@@ -1,4 +1,4 @@
-import type { Happening, Home } from "letmein-stellar";
+import { DAILY_LIMIT_RULE, type Happening, type Home, RECOVERY_RULE } from "letmein-stellar";
 import { type ReactNode, useState } from "react";
 import { Clock, Close, GoogleMark, KeyL, Person, PhoneIcon, Receive, Send, Shield } from "../icons.tsx";
 import { nameOf } from "../lib/chain.ts";
@@ -90,8 +90,17 @@ function describe(item: Happening, home: Home): { icon: ReactNode; tone?: Tone; 
       return { icon: <Close size={22} />, tone: "no", title: "You said no" };
     case "phone-added":
       return { icon: <PhoneIcon size={22} />, tone: "ok", title: "A new phone came in" };
-    case "phone-removed":
-      return { icon: <Shield size={22} />, title: "A phone was locked out" };
+    case "phone-removed": {
+      const recovery = home.rules?.recovery ?? RECOVERY_RULE;
+      const dailyLimit = home.rules?.dailyLimit ?? DAILY_LIMIT_RULE;
+      const title =
+        item.rule === recovery
+          ? "Spare-key recovery turned off"
+          : item.rule === dailyLimit
+            ? "Daily spare-key spending turned off"
+            : "A phone was locked out";
+      return { icon: <Shield size={22} />, title };
+    }
     case "opened":
       return { icon: <KeyL size={22} />, tone: "wine", title: "Account opened" };
   }

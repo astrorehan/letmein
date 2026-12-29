@@ -42,7 +42,7 @@ payment with it was charged 0.054 XLM on testnet.
 
 | Do this | What you should see |
 |---|---|
-| Open [Lose a phone](https://useletmein.xyz/#/demo). On the old phone press **Open an account**, type a name, press **Or try it with a practice login**, then **Create a passkey** | Two keys are cut in the shape of your name. After about 20 seconds you have an account on testnet, with 100 XLM of play money |
+| Open [Lose a phone](https://useletmein.xyz/#/demo). On the old phone press **Open an account**, type a name, press **Use a practice login**, then **Create a passkey** | Two keys are cut in the shape of your name. After about 20 seconds you have an account on testnet, with 100 XLM of play money |
 | Press **Pay**, and send 3 XLM to `cafe` | Your passkey signs. It is paid in about four seconds, with a link to the transaction |
 | On the new phone, send 2 XLM to `cafe`, and press **Sign in as** you | A phone that never saw this account pays from it, with the login alone, up to 10 XLM a day |
 | Press **Ask for the account**, and wait a minute | The new phone's key is being cut. On the old phone an alarm appears: **Someone is asking for this account**. But that phone is gone, so nobody says no |
@@ -56,10 +56,10 @@ payment with it was charged 0.054 XLM on testnet.
 
 | Criterion | Where to look |
 |---|---|
-| **Working product** | The path above, then `npm run break-in` and `npm run story` from a fresh clone. [Tests run on every push](https://github.com/astrorehan/letmein/actions/workflows/tests.yml) |
+| **Working product** | The path above, then `npm run stats`, `npm run break-in`, and `npm run story` from a fresh clone. [Tests run on every push](https://github.com/astrorehan/letmein/actions/workflows/tests.yml). On 29 December: 6/6 live vault refusals (median 590 ms, worst 693 ms), 127 server poster runs (0 failed) and 19/19 GitHub Actions key-sync runs (0 false keys), all shared contract TTLs extended to 90 days |
 | **Innovation** | A Soroban contract that checks Google's RSA signature itself, instead of a server or a zero-knowledge proof. The login is a spare key, not the only one. [How it compares](README.md#what-is-new), and what it costs in privacy |
-| **Market fit** | For wallets that sign with passkeys. Stellar's Smart Account Kit tells the wallets built on it to "[maintain recovery](https://github.com/stellar/smart-account-kit#readme)", and has no flow for it. LetMeIn [fits its wallets as they are](README.md#for-wallet-makers): one call adds it, and the kit goes on paying. Accounts share no data, so [they don't wait for each other](README.md#at-scale). No real user or wallet has it yet |
-| **Code quality** | 76 tests of the client and the site, 34 of the contracts, and [a test](app/e2e/story.ts) that uses the site in a real browser, with two phones, on testnet. [Safeguards](README.md#tests) in the contracts were removed or weakened one at a time, 88 times in all, and each time a test failed |
+| **Market fit** | For wallets that sign with passkeys. Stellar's Smart Account Kit tells the wallets built on it to "[maintain recovery](https://github.com/stellar/smart-account-kit#readme)", and has no flow for it. LetMeIn [fits its wallets as they are](README.md#for-wallet-makers): one call adds it, `#/lost` recovers any `C…` contract address directly, and the kit goes on paying. Accounts share no data, so [they don't wait for each other](README.md#at-scale). Our own other hackathon project, [Orrery](https://useorrery.xyz/), uses `letmein-stellar` live on testnet for passkey treasury owners; no third-party wallet has added it yet |
+| **Code quality** | 78 tests of the client and the site, 34 of the contracts (including 257/257 Wycheproof vectors and property tests), and [a test](app/e2e/story.ts) that uses the site in a real browser, with two phones, on testnet. [Safeguards](README.md#tests) in the contracts were removed or weakened one at a time, 88 times in all, and each time a test failed |
 
 ## Check the claims
 
@@ -102,10 +102,11 @@ The first four need Node 22.18 or newer, and no key or wallet: they make the tes
 
 | Command | Takes | Ends with |
 |---|---|---|
+| `npm run stats` | 6 s | Live active Google keys, 90-day TTLs, and `Break-in: 6/6 refused · median … ms · worst … ms` |
 | `npm run break-in` | 5 s | `6 of 6 refused by the live contracts. Nothing was sent.` |
 | `npm run story` | About 4 min | `Left in the account: 16 XLM, and 1 phone can use it` |
 | `npm run any-wallet` | About 3 min | `2 phones can use the wallet: the new one, and the old one until Ada removes it.` |
-| `npm test` | 20 s | 76 tests passed |
+| `npm test` | 20 s | 78 tests passed |
 | `npm run build && npm run e2e` | About 8 min, after `npx playwright-core install chromium` | `The whole story works.` |
 | `cargo test --workspace` | A few minutes to build, then 1 | 30 tests passed. The other 4 need the [compiled contracts](README.md#tests) |
 
@@ -119,8 +120,7 @@ come from [OpenZeppelin](contracts/openzeppelin), unchanged.
 ## What is not done
 
 - **Mainnet, and the outside audit that comes before it.** So far we reviewed the security ourselves.
-- **Real users.** No wallet has added it yet. [The package](https://www.npmjs.com/package/letmein-stellar) is on npm
-  since 25 December 2026.
+- **Third-party users.** Our own other project, [Orrery](https://useorrery.xyz/), uses `letmein-stellar` on testnet for passkey treasury owners, and [the package](https://www.npmjs.com/package/letmein-stellar) is on npm since 25 December 2026, but no external wallet has added it yet.
 - **An alarm that finds you.** The site shows a request only while it is open. Every request is an event on chain, so a
   wallet can send its user a message without asking us.
 - **Google's keys from more than one party.** Google replaces them every few weeks, and a contract can't fetch them. A

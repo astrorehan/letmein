@@ -1,6 +1,6 @@
 import type { Home, PhoneRule } from "letmein-stellar";
 import type { ReactNode } from "react";
-import { External, Fingerprint, GoogleMark, KeyL, Mask, Person, PhoneIcon } from "../icons.tsx";
+import { External, Fingerprint, GoogleMark, KeyL, Mask, Person, PhoneIcon, Plus } from "../icons.tsx";
 import { EMBEDDED, nextPhone } from "../lib/device.ts";
 import { inXlm, xlm } from "../lib/money.ts";
 import { inWords } from "../lib/time.ts";
@@ -8,23 +8,71 @@ import { KeyTag } from "../lock/Key.tsx";
 import type { Cuts } from "../lock/geometry.ts";
 import { Action, Tray } from "../ui.tsx";
 
+export interface SpareKeyState {
+  recovery?: number;
+  dailyLimit?: number;
+}
+
 interface Props {
   home: Home;
   cuts: Cuts;
   /** This phone's key is not a passkey, but one that its browser keeps. */
   practice: boolean;
   allowance?: { left: bigint; limit: bigint };
+  spareKey?: SpareKeyState;
   /** The other phones that can open the account. */
   others: PhoneRule[];
   /** Rules in the account that LetMeIn didn't make. */
   strange: number[];
   step?: string;
   onLockOut(rule: number): void;
+  onAddPasskey(): void;
+  onManageSpare(): void;
+  onSignOut(): void;
 }
 
 /** Every key that opens this account, and how far it opens it. */
-export function Keys({ home, cuts, practice, allowance, others, strange, step, onLockOut }: Props) {
+export function Keys({
+  home,
+  cuts,
+  practice,
+  allowance,
+  spareKey,
+  others,
+  strange,
+  step,
+  onLockOut,
+  onAddPasskey,
+  onManageSpare,
+  onSignOut,
+}: Props) {
   const google = home.realm === "google";
+  const wait = inWords(home.wait).replace("about ", "");
+  const limitOn = !spareKey || spareKey.dailyLimit !== undefined;
+  const recoveryOn = !spareKey || spareKey.recovery !== undefined;
+  const spareOff = !!spareKey && !limitOn && !recoveryOn;
+
+  const spareTitle = spareOff ? (
+    "Turned off"
+  ) : !limitOn ? (
+    "Daily spending off"
+  ) : allowance ? (
+    `${xlm(allowance.limit)} a day`
+  ) : (
+    <span className="skeleton" aria-hidden="true">
+      10&nbsp;XLM a day
+    </span>
+  );
+
+  const spareText = spareOff ? (
+    "Only your passkeys can open this account."
+  ) : (
+    <>
+      {limitOn && allowance && allowance.left < allowance.limit && `${inXlm(allowance.left)} left today. `}
+      {recoveryOn ? `Lets a new phone in after ${wait}` : "Recovery turned off"}
+    </>
+  );
+
   return (
     <Tray icon={<KeyL size={28} />} title="Your keys">
       <ul className="keys">
@@ -71,24 +119,40 @@ export function Keys({ home, cuts, practice, allowance, others, strange, step, o
         ))}
         <KeyRow
           tag={
-            <KeyTag icon={google ? <GoogleMark size={18} /> : <Person size={20} />} cuts={cuts} tone="white">
+            <KeyTag
+              icon={google ? <GoogleMark size={18} /> : <Person size={20} />}
+              cuts={cuts}
+              tone={spareOff ? "ghost" : "white"}
+            >
               {google ? "Google" : "Practice"}
             </KeyTag>
           }
-          title={allowance ? `${xlm(allowance.limit)} a day` : <span className="skeleton" aria-hidden="true">10&nbsp;XLM a day</span>}
-          text={
-            <>
-              {allowance && allowance.left < allowance.limit && `${inXlm(allowance.left)} left today. `}
-              Lets a new phone in after {inWords(home.wait).replace("about ", "")}
-            </>
-          }
-        />
+          title={spareTitle}
+          text={spareText}
+        >
+          {spareKey && !spareOff && (
+            <button type="button" className="button quiet small" onClick={onManageSpare} disabled={!!step}>
+              Manage
+            </button>
+          )}
+        </KeyRow>
       </ul>
+      <div className="actions keys-actions">
+        <button type="button" className="button quiet small" onClick={onAddPasskey} disabled={!!step}>
+          <Plus size={18} />
+          Add a passkey
+        </button>
+        {!EMBEDDED && (
+          <button type="button" className="button quiet small" onClick={onSignOut} disabled={!!step}>
+            Sign out
+          </button>
+        )}
+      </div>
       {!EMBEDDED && (
-        <a className="button quiet wide lose" href={nextPhone(home.name)} target="_blank" rel="noreferrer">
-          <PhoneIcon size={20} />
+        <a className="link subtle keys-demo" href={nextPhone(home.name)} target="_blank" rel="noreferrer">
+          <PhoneIcon size={18} />
           Pretend this phone is lost
-          <External size={18} />
+          <External size={16} />
         </a>
       )}
     </Tray>

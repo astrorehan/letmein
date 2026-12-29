@@ -148,6 +148,9 @@ export function Landing({ memory }: { memory: Memory }) {
                   I lost my phone
                 </a>
               </div>
+              <a className="hero-demo link" href="#/demo">
+                Or try losing a phone on one screen <Arrow size={18} />
+              </a>
             </div>
             <Rack />
           </div>
@@ -349,8 +352,8 @@ function Makers() {
           Making a wallet? <span>Give it a spare key.</span>
         </h2>
         <p className="lead">
-          It fits OpenZeppelin accounts as they are. We tried it on a wallet from Stellar's Smart Account Kit. The kit
-          still pays, on the new phone too.
+          It fits OpenZeppelin accounts as they are. We tried it on a wallet from Stellar's Smart Account Kit, and use
+          it in <Out href="https://useorrery.xyz/">Orrery</Out>, our other testnet project, for passkey treasury owners.
         </p>
         <ol className="when">
           {CALLS.map(([when, calls]) => (

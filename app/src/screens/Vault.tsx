@@ -19,7 +19,7 @@ import {
   WAIT_PINS,
 } from "../lock/keys.tsx";
 import { type Check, Lock, type TriedKey } from "../lock/Lock.tsx";
-import { Action, Field, Out, usePoll } from "../ui.tsx";
+import { Action, Field, Out, Problem, useLive } from "../ui.tsx";
 
 const LOCKS: Record<LockName, { checks: Check[]; pins: Cuts }> = {
   google: { checks: GOOGLE_CHECKS, pins: GOOGLE_PINS },
@@ -43,7 +43,7 @@ const cutsUpTo = (pins: Cuts, at?: number) => pins.map((cut, i) => (i === at ? (
 
 export function Vault({ first }: { first?: string }) {
   const askGoogle = useGoogle();
-  const vault = usePoll(
+  const vaultLive = useLive(
     async () => {
       const home = await app.find("google", VAULT.name);
       return home && { home, money: await app.balance(home.account), owner: VAULT.owner };
@@ -51,6 +51,7 @@ export function Vault({ first }: { first?: string }) {
     60_000,
     0,
   );
+  const vault = vaultLive.data;
   const [trying, setTrying] = useState<Try>();
   const [answer, setAnswer] = useState<Answer>();
   const [shown, setShown] = useState(false);
@@ -125,10 +126,20 @@ export function Vault({ first }: { first?: string }) {
                 </a>
                 . Pick a fake key and take them.
               </>
+            ) : vaultLive.error ? (
+              "Could not reach the vault on Stellar."
             ) : (
               "Finding the vault."
             )}
           </p>
+          {!vault && vaultLive.error !== undefined && (
+            <div className="stack">
+              <Problem>{reason(vaultLive.error)}</Problem>
+              <button type="button" className="button light small" onClick={vaultLive.retry}>
+                Try again
+              </button>
+            </div>
+          )}
         </div>
         <div className="lab-lock" ref={place}>
           <Lock
